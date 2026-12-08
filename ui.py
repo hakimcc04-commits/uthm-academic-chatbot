@@ -92,6 +92,7 @@ def document_category_keyboard():
     return InlineKeyboardMarkup(
         [
             [InlineKeyboardButton("📅 Calendar & Schedule", callback_data="docs:cat:calendar")],
+            [InlineKeyboardButton("📑 Final Examination", callback_data="docs:cat:exam")],
             [InlineKeyboardButton("📝 Academic Forms", callback_data="docs:cat:forms")],
             [InlineKeyboardButton("📘 Guides & Regulations", callback_data="docs:cat:guides")],
             [InlineKeyboardButton("💰 Tuition Fee PDFs", callback_data="docs:cat:fees")],

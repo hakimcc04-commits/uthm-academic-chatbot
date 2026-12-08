@@ -141,7 +141,10 @@ def load_tuition_fees():
 
 
 def document_category(document):
+    file_path = str(document.get("file_path", "")).replace("\\", "/").lower()
     name = str(document.get("document_name", "")).lower()
+    if "final_exam/" in file_path or name.startswith("final exam"):
+        return "exam"
     if "2025" in name:
         return "archive"
     if any(word in name for word in ("calendar", "kalendar", "takwim", "jadual kerja")):
@@ -515,6 +518,7 @@ async def show_document_page(update: Update, context: ContextTypes.DEFAULT_TYPE,
     labels = {
         "all": "All Documents",
         "calendar": "Calendar & Schedule",
+        "exam": "Final Examination (Sem I 2026/2027)",
         "forms": "Academic Forms",
         "guides": "Guides & Regulations",
         "fees": "Tuition Fee PDFs",
