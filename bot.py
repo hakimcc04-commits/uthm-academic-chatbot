@@ -22,7 +22,9 @@ from telegram.ext import (
 from telegram.request import HTTPXRequest
 
 from database import (
+    create_tables,
     get_or_create_student,
+    insert_default_admin,
     save_feedback,
     save_query,
     save_response,
@@ -320,7 +322,10 @@ def clear_wait_states(context: ContextTypes.DEFAULT_TYPE):
 async def show_home(update: Update, context: ContextTypes.DEFAULT_TYPE, edit=False):
     clear_wait_states(context)
     user = update.effective_user
-    get_or_create_student(telegram_id=str(user.id), student_name=user.full_name)
+    try:
+        get_or_create_student(telegram_id=str(user.id), student_name=user.full_name)
+    except Exception as err:
+        print(f"[WARN] Could not save student record in show_home: {err}", flush=True)
     caption = welcome_caption(user)
 
     query = update.callback_query
@@ -1648,6 +1653,13 @@ def main():
     if BOT_TOKEN == "PASTE_YOUR_NEW_BOT_TOKEN_HERE":
         print("Please insert your new Telegram BotFather token in BOT_TOKEN.")
         return
+
+    try:
+        create_tables()
+        insert_default_admin()
+        print("[SYSTEM] Database tables verified and ready.", flush=True)
+    except Exception as err:
+        print(f"[WARN] Database startup initialization warning: {err}", flush=True)
 
     start_health_check_server()
 

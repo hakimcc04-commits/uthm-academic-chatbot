@@ -10,6 +10,35 @@ def create_tables():
     conn = connect_db()
     cursor = conn.cursor()
 
+    # On Linux MySQL (e.g. Aiven Cloud), table names are case-sensitive.
+    # If tables were imported in lowercase from Windows XAMPP, normalize them to PascalCase.
+    if conn.__class__.__name__ != "SQLiteWrapperConnection":
+        try:
+            cursor.execute("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")
+            existing_tables = {row[0] for row in cursor.fetchall()}
+            rename_map = [
+                ("admin", "Admin"),
+                ("student", "Student"),
+                ("faq", "FAQ"),
+                ("user_query", "User_Query"),
+                ("chatbot_response", "Chatbot_Response"),
+                ("reports", "Reports"),
+            ]
+            to_rename = [
+                (low, pas)
+                for low, pas in rename_map
+                if low in existing_tables and pas not in existing_tables
+            ]
+            if to_rename:
+                cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
+                for low, pas in to_rename:
+                    cursor.execute(f"RENAME TABLE `{low}` TO `{pas}`")
+                cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
+                conn.commit()
+                print(f"[SYSTEM] Normalized MySQL table casing: {to_rename}", flush=True)
+        except Exception as err:
+            print(f"[WARN] Could not normalize MySQL table casing: {err}", flush=True)
+
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS Admin (
         admin_id INT AUTO_INCREMENT PRIMARY KEY,
