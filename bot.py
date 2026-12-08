@@ -2,6 +2,7 @@ import warnings
 warnings.filterwarnings("ignore", category=RuntimeWarning, module="pydub")
 
 from pathlib import Path
+import asyncio
 import re
 import csv
 import html
@@ -65,6 +66,7 @@ BASE_DIR = Path(__file__).resolve().parent
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 BANNER_PATH = BASE_DIR / "assets" / "welcome_banner.png"
 DRESS_CODE_POSTER_PATH = BASE_DIR / "assets" / "dress_code_poster.jpg"
+_BANNER_FILE_ID = None
 
 if not BOT_TOKEN:
     print("[ERROR] TELEGRAM_BOT_TOKEN environment variable is not set! Please set it before running.", flush=True)
@@ -282,18 +284,19 @@ async def send_current_calendar_pdf(update: Update, context: ContextTypes.DEFAUL
 
 def welcome_caption(user):
     username = f"@{user.username}" if user.username else "-"
+    full_name = (user.full_name or "-")[:60]
     return (
         "🎓 <b>UTHM ACADEMIC SUPPORT AI PORTAL</b>\n"
         "<i>Pejabat Pengurusan Akademik (PPA) UTHM • Session 2026/2027</i>\n"
         "Status: 🟢 <b>ONLINE</b> • AI Engine v2.0 Active\n\n"
-        "┌──────────────────────────────────────────┐\n"
-        "│ 👤 <b>STUDENT IDENTITY BADGE</b>              │\n"
-        "├──────────────────────────────────────────┤\n"
+        "┌──────────────────────────────┐\n"
+        "│ 👤 <b>STUDENT IDENTITY BADGE</b> │\n"
+        "├──────────────────────────────┤\n"
         f"│ 🆔 Telegram ID : <code>{user.id}</code>\n"
-        f"│ 👤 Student Name : <b>{html.escape(user.full_name or '-')}</b>\n"
+        f"│ 👤 Student Name : <b>{html.escape(full_name)}</b>\n"
         f"│ 🏷️ Handle       : <b>{html.escape(username)}</b>\n"
         "│ 🎓 Status       : <b>Verified Active Student</b>\n"
-        "└──────────────────────────────────────────┘\n\n"
+        "└──────────────────────────────┘\n\n"
         "🚀 <b>QUICK ACCESS ACADEMIC SERVICES</b>\n"
         "├ 📄 <b>Documents Library</b> — 89 Official PDF Forms & Files\n"
         "├ 💰 <b>Tuition Fees</b> — 2026/2027 Programme Fee Schedules\n"
@@ -336,16 +339,42 @@ async def show_home(update: Update, context: ContextTypes.DEFAULT_TYPE, edit=Fal
             except Exception:
                 pass
 
+    global _BANNER_FILE_ID
     target = message_target(update)
-    if BANNER_PATH.exists():
-        with BANNER_PATH.open("rb") as photo:
+    sent_photo = False
+    if _BANNER_FILE_ID:
+        try:
             await target.reply_photo(
-                photo=photo,
+                photo=_BANNER_FILE_ID,
                 caption=caption,
                 parse_mode=ParseMode.HTML,
                 reply_markup=home_keyboard(),
             )
-    else:
+            sent_photo = True
+        except Exception as err:
+            print(f"[WARN] Cached banner file_id failed ({err}), retrying upload...", flush=True)
+            _BANNER_FILE_ID = None
+
+    if not sent_photo and BANNER_PATH.exists():
+        for attempt in range(2):
+            try:
+                with BANNER_PATH.open("rb") as photo:
+                    sent_msg = await target.reply_photo(
+                        photo=photo,
+                        caption=caption,
+                        parse_mode=ParseMode.HTML,
+                        reply_markup=home_keyboard(),
+                    )
+                if sent_msg and sent_msg.photo:
+                    _BANNER_FILE_ID = sent_msg.photo[-1].file_id
+                sent_photo = True
+                break
+            except Exception as err:
+                print(f"[WARN] Welcome banner upload attempt {attempt + 1} failed: {err}", flush=True)
+                if attempt == 0:
+                    await asyncio.sleep(1.0)
+
+    if not sent_photo:
         await target.reply_text(
             caption,
             parse_mode=ParseMode.HTML,
@@ -1611,6 +1640,10 @@ def start_health_check_server():
     t.start()
 
 
+async def handle_bot_error(update: object, context: ContextTypes.DEFAULT_TYPE):
+    print(f"[ERROR] Telegram handler exception: {context.error}", flush=True)
+
+
 def main():
     if BOT_TOKEN == "PASTE_YOUR_NEW_BOT_TOKEN_HERE":
         print("Please insert your new Telegram BotFather token in BOT_TOKEN.")
@@ -1622,6 +1655,7 @@ def main():
         connect_timeout=60,
         read_timeout=60,
         write_timeout=60,
+        media_write_timeout=60,
         pool_timeout=60,
     )
     app = (
@@ -1631,6 +1665,7 @@ def main():
         .post_init(configure_bot_commands)
         .build()
     )
+    app.add_error_handler(handle_bot_error)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("menu", menu_command))
