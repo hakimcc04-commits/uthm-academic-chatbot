@@ -19,11 +19,12 @@ class SemanticSearchEngine:
         if not self.dataset_path.exists():
             return
         self.df = pd.read_csv(self.dataset_path)
-        # Combine question, intent, and Malay/English responses into search corpus
+        # Combine question, intent, and both Malay/English responses into search corpus
         corpus = (
             self.df["question"].fillna("") + " " +
             self.df["intent"].fillna("") + " " +
-            self.df["response_bm"].fillna("")
+            self.df["response_bm"].fillna("") + " " +
+            self.df["response_en"].fillna("")
         )
         self.vectorizer = TfidfVectorizer(ngram_range=(1, 2), max_features=3000)
         self.tfidf_matrix = self.vectorizer.fit_transform(corpus)

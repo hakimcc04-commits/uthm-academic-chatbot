@@ -657,91 +657,55 @@ def build_suggestion_response(suggestions, user_input):
 
 def detect_language(text):
 
-    bm_words = [
-        "macam",
-        "mana",
-        "nak",
-        "apa",
-        "apakah",
-        "boleh",
-        "tak",
-        "ke",
-        "kalau",
-        "kalu",
-        "beri",
-        "bagi",
-        "senaraikan",
-        "semua",
-        "soalan",
-        "jawapan",
-        "sila",
-        "tolong",
-        "bantuan",
-        "terima",
-        "kasih",
-        "hendak",
-        "saya",
-        "bolehkah",
-        "adakah",
-        "siapa",
-        "pukul",
-        "bagaimana",
-        "bila",
-        "kursus",
-        "subjek",
-        "jadual",
-        "peperiksaan",
-        "graduasi",
-        "yuran",
-        "pendaftaran",
-        "peraturan",
-        "akademik",
-        "permohonan",
-        "kemasukan",
-        "kaunter",
-        "perkhidmatan",
-        "tawaran",
-        "lepasan",
-        "bekerja",
-        "sepenuh",
-        "masa",
-        "kata",
-        "laluan",
-        "hubungi",
-        "alamat",
-        "emel",
-        "faks",
-        "kuliah",
-        "peperiksaan",
-        "muet",
-        "graduan",
-        "ptptn",
-        "pengecualian",
-        "sijil",
-        "transkrip",
-        "penganugerahan",
-        "gunasama",
-        "guna",
-        "senat",
-        "syarat",
-        "antarabangsa",
-        "warganegara",
-        "tarik",
-        "diri",
-        "berhenti",
-        "hutang",
-        "kesihatan",
-        "surat",
-        "pengesahan",
-        "aplikasi"
-    ]
+    bm_words = {
+        "macam", "mcm", "mana", "nak", "nk", "apa", "apakah", "boleh", "tak", "x",
+        "ke", "kalau", "kalu", "beri", "bagi", "senaraikan", "semua", "soalan",
+        "jawapan", "sila", "tolong", "bantuan", "terima", "kasih", "hendak",
+        "saya", "sy", "bolehkah", "adakah", "siapa", "pukul", "bagaimana", "bila",
+        "berapa", "kenapa", "mengapa", "dimana", "di", "dan", "untuk", "utk",
+        "dengan", "dgn", "yang", "yg", "ini", "itu", "atau", "dalam", "dari",
+        "kursus", "subjek", "jadual", "peperiksaan", "graduasi", "bergraduat",
+        "yuran", "pendaftaran", "daftar", "peraturan", "akademik", "permohonan",
+        "mohon", "kemasukan", "kaunter", "perkhidmatan", "tawaran", "lepasan",
+        "bekerja", "sepenuh", "masa", "kata", "laluan", "hubungi", "alamat",
+        "emel", "faks", "kuliah", "graduan", "pengecualian", "sijil", "transkrip",
+        "penganugerahan", "gunasama", "guna", "senat", "syarat", "antarabangsa",
+        "warganegara", "tarik", "diri", "berhenti", "tangguh", "pindah", "kredit",
+        "hutang", "kesihatan", "surat", "pengesahan", "aplikasi", "pakaian",
+        "pemakaian", "etika", "baju", "dekan", "diraja", "canselor", "anugerah",
+        "gugur", "tambah", "rayuan", "semak", "gred", "pengajian", "tempoh",
+        "kehadiran", "ulang", "borang", "dokumen", "kalendar", "takwim", "cara",
+        "prosedur", "bayar", "bayaran", "nombor", "pejabat", "telefon", "dpt",
+        "dapat", "kelas", "pertama", "kedua", "pelajar"
+    }
 
-    text = text.lower()
+    en_words = {
+        "what", "how", "when", "where", "why", "who", "which", "can", "could",
+        "would", "should", "is", "are", "was", "were", "do", "does", "did",
+        "the", "to", "for", "of", "in", "on", "at", "from", "with", "about",
+        "please", "help", "need", "want", "apply", "transfer", "credit",
+        "course", "subject", "register", "registration", "withdraw", "withdrawal",
+        "defer", "deferment", "quit", "stop", "study", "exam", "examination",
+        "timetable", "schedule", "calendar", "grade", "appeal", "review",
+        "tuition", "fee", "fees", "payment", "graduation", "graduate",
+        "convocation", "requirement", "requirements", "eligibility", "duration",
+        "minimum", "maximum", "hours", "hour", "exemption", "letter",
+        "verification", "transcript", "certificate", "dress", "code", "attire",
+        "award", "dean", "royal", "chancellor", "vice", "honours", "first",
+        "class", "contact", "standing", "probation", "attendance", "repeat",
+        "upgrade", "student", "information", "update", "report", "duty", "post"
+    }
 
-    for word in bm_words:
-        if word in text:
-            return "bm"
+    tokens = set(re.findall(r"\b[a-z]+\b", text.lower()))
+    bm_hits = len(tokens & bm_words)
+    en_hits = len(tokens & en_words)
 
+    if bm_hits > en_hits:
+        return "bm"
+    if en_hits > bm_hits:
+        return "en"
+    if bm_hits > 0:
+        return "bm"
     return "en"
 
 def contains_any(text, keywords):
@@ -1165,11 +1129,12 @@ def search_document(user_input):
 
 
 def search_official_web_source(user_input):
-    cleaned = clean_text(user_input)
-    award_keywords = {"anugerah", "award", "diraja", "canselor", "tokoh", "alumni", "psm", "ritec", "pingat", "dekan", "gpa", "cgpa"}
-    if set(cleaned.split()) & award_keywords:
-        return None
     """Return the most relevant catalogued official UTHM source when needed."""
+    cleaned_input = clean_text(user_input)
+    input_tokens = set(cleaned_input.split())
+    award_keywords = {"anugerah", "award", "diraja", "canselor", "tokoh", "alumni", "psm", "ritec", "pingat", "dekan", "gpa", "cgpa"}
+    if input_tokens & award_keywords:
+        return None
     if web_sources_df.empty:
         return None
 
@@ -1505,7 +1470,8 @@ def get_bot_response(user_input):
 
     # --- Credit Transfer / Pindah Kredit ---
     if any(term in cleaned_input for term in [
-        "pindah kredit", "transfer kredit", "credit transfer", "pengecualian kredit", "credit exemption"
+        "pindah kredit", "transfer kredit", "credit transfer", "transfer credit",
+        "pengecualian kredit", "credit exemption", "exempt credit", "course exemption"
     ]):
         last_prediction["intent"] = "credit_transfer"
         last_prediction["confidence"] = 1.0
@@ -1585,16 +1551,19 @@ def get_bot_response(user_input):
         "berapa lama pengajian",
         "tempoh pengajian",
         "berapa tahun belajar",
-        "berapa semester"
+        "berapa semester",
+        "study duration",
+        "how long is degree",
+        "how long is diploma",
+        "how many years",
+        "how many semesters",
     ]):
-        matched_row, match_score = find_dataset_match(cleaned_input)
-        if matched_row is not None and matched_row["intent"] == "study_duration":
-            last_prediction["intent"] = matched_row["intent"]
-            last_prediction["confidence"] = match_score
-            return build_response_from_row(matched_row, user_input)
+        last_prediction["intent"] = "study_duration"
+        last_prediction["confidence"] = 1.0
+        return build_response("study_duration", user_input)
 
     # --- Direct Core Keyword Intent Shortcuts ---
-    if any(term in cleaned_input for term in ["first class", "kelas pertama"]):
+    if any(term in cleaned_input for term in ["first class", "kelas pertama", "second class", "kelas kedua", "degree classification"]):
         last_prediction["intent"] = "degree_classification"
         last_prediction["confidence"] = 1.0
         return build_response("degree_classification", user_input)
@@ -1614,6 +1583,11 @@ def get_bot_response(user_input):
         last_prediction["confidence"] = 1.0
         return build_response("anugerah_diraja", user_input)
 
+    if any(term in cleaned_input for term in ["naib canselor", "vice chancellor", "vice-chancellor"]):
+        last_prediction["intent"] = "anugerah_naib_canselor"
+        last_prediction["confidence"] = 1.0
+        return build_response("anugerah_naib_canselor", user_input)
+
     if any(term in cleaned_input for term in ["canselor", "chancellor"]):
         last_prediction["intent"] = "anugerah_canselor"
         last_prediction["confidence"] = 1.0
@@ -1624,7 +1598,11 @@ def get_bot_response(user_input):
         last_prediction["confidence"] = 1.0
         return build_response("ppa_muet_info", user_input)
 
-    if any(term in cleaned_input for term in ["rayuan gred", "semak gred", "rayuan gred subjek", "appeal grade"]):
+    if any(term in cleaned_input for term in [
+        "rayuan gred", "semak gred", "rayuan gred subjek", "appeal grade",
+        "grade appeal", "review grade", "review exam grade", "grade review",
+        "recheck grade", "special exam"
+    ]):
         last_prediction["intent"] = "special_exam_appeal"
         last_prediction["confidence"] = 1.0
         return build_response("special_exam_appeal", user_input)
@@ -1643,6 +1621,81 @@ def get_bot_response(user_input):
         last_prediction["intent"] = "contact_ppa"
         last_prediction["confidence"] = 1.0
         return build_response("contact_ppa", user_input)
+
+    if any(term in cleaned_input for term in [
+        "withdraw course", "withdraw subject", "course withdrawal", "tarik diri kursus", "tarik diri subjek"
+    ]):
+        last_prediction["intent"] = "ppa_course_withdrawal_rules"
+        last_prediction["confidence"] = 1.0
+        return build_response("ppa_course_withdrawal_rules", user_input)
+
+    if any(term in cleaned_input for term in [
+        "defer study", "defer semester", "deferment of study", "deferment",
+        "tangguh pengajian", "tangguh semester", "report duty", "lapor diri"
+    ]):
+        last_prediction["intent"] = "ppa_defer_study_rules"
+        last_prediction["confidence"] = 1.0
+        return build_response("ppa_defer_study_rules", user_input)
+
+    if any(term in cleaned_input for term in [
+        "quit study", "stop study", "withdraw from study", "withdraw from university", "berhenti pengajian"
+    ]):
+        last_prediction["intent"] = "ppa_quit_study_rules"
+        last_prediction["confidence"] = 1.0
+        return build_response("ppa_quit_study_rules", user_input)
+
+    if any(term in cleaned_input for term in [
+        "exam timetable", "exam schedule", "final exam timetable", "final exam schedule", "jadual peperiksaan"
+    ]):
+        last_prediction["intent"] = "ppa_final_exam_schedule"
+        last_prediction["confidence"] = 1.0
+        return build_response("ppa_final_exam_schedule", user_input)
+
+    if any(term in cleaned_input for term in [
+        "graduation requirement", "graduation eligibility", "requirement to graduate",
+        "how to graduate", "syarat graduasi", "syarat bergraduat"
+    ]):
+        last_prediction["intent"] = "graduation_eligibility"
+        last_prediction["confidence"] = 1.0
+        return build_response("graduation_eligibility", user_input)
+
+    if any(term in cleaned_input for term in [
+        "minimum credit", "maximum credit", "credit hour", "credit hours", "jam kredit"
+    ]):
+        last_prediction["intent"] = "course_registration_rules"
+        last_prediction["confidence"] = 1.0
+        return build_response("course_registration_rules", user_input)
+
+    if any(term in cleaned_input for term in [
+        "attendance", "kehadiran", "absent from class", "ponteng"
+    ]):
+        last_prediction["intent"] = "attendance_rules"
+        last_prediction["confidence"] = 1.0
+        return build_response("attendance_rules", user_input)
+
+    if any(term in cleaned_input for term in [
+        "repeat course", "repeat subject", "repeat a course", "repeat a subject",
+        "retake", "failed course", "failed subject", "upgrade grade",
+        "ulang kursus", "ulang subjek"
+    ]):
+        last_prediction["intent"] = "repeat_upgrade_course"
+        last_prediction["confidence"] = 1.0
+        return build_response("repeat_upgrade_course", user_input)
+
+    if any(term in cleaned_input for term in [
+        "academic standing", "academic status", "status akademik", "kedudukan baik", "kedudukan bersyarat"
+    ]):
+        last_prediction["intent"] = "academic_status"
+        last_prediction["confidence"] = 1.0
+        return build_response("academic_status", user_input)
+
+    if any(term in cleaned_input for term in [
+        "update student information", "update student info", "update personal info",
+        "kemaskini maklumat pelajar", "pengemaskinian maklumat pelajar"
+    ]):
+        last_prediction["intent"] = "ppa_online_applications"
+        last_prediction["confidence"] = 1.0
+        return build_response("ppa_online_applications", user_input)
 
     # --- STAGE 1: Dataset Exact / High Similarity Match ---
     matched_row, match_score = find_dataset_match(cleaned_input)
@@ -1808,6 +1861,7 @@ def get_bot_response(user_input):
         return "Sure. Please type your next academic question."
 
     # 9. AI model prediction
+    confidence = 0.0
     try:
         predicted_intent = model.predict([cleaned_input])[0]
         confidence = max(model.predict_proba([cleaned_input])[0])
