@@ -289,29 +289,23 @@ async def send_current_calendar_pdf(update: Update, context: ContextTypes.DEFAUL
 
 def welcome_caption(user):
     username = f"@{user.username}" if user.username else "-"
-    full_name = (user.full_name or "-")[:60]
+    full_name = (user.full_name or "-")[:50]
     return (
         "🎓 <b>UTHM ACADEMIC SUPPORT AI PORTAL</b>\n"
-        "<i>Pejabat Pengurusan Akademik (PPA) UTHM • Session 2026/2027</i>\n"
-        "Status: 🟢 <b>ONLINE</b> • AI Engine v2.0 Active\n\n"
-        "┌──────────────────────────────┐\n"
-        "│ 👤 <b>STUDENT IDENTITY BADGE</b> │\n"
-        "├──────────────────────────────┤\n"
-        f"│ 🆔 Telegram ID : <code>{user.id}</code>\n"
-        f"│ 👤 Student Name : <b>{html.escape(full_name)}</b>\n"
-        f"│ 🏷️ Handle       : <b>{html.escape(username)}</b>\n"
-        "│ 🎓 Status       : <b>Verified Active Student</b>\n"
-        "└──────────────────────────────┘\n\n"
-        "🚀 <b>QUICK ACCESS ACADEMIC SERVICES</b>\n"
-        "├ 📄 <b>Documents Library</b> — 89 Official PDF Forms & Files\n"
-        "├ 💰 <b>Tuition Fees</b> — 2026/2027 Programme Fee Schedules\n"
-        "├ 📘 <b>Academic Regulations</b> — Rules, Credit Transfer & Attendance\n"
-        "├ 🏆 <b>Awards & Recognition</b> — Diraja, Canselor & HEPA Criteria\n"
-        "├ 🧮 <b>GPA Target Calculator</b> — Dean's List Simulator\n"
-        "├ 📊 <b>Visual Flowcharts</b> — Interactive Procedure Diagrams\n"
-        "├ ⏳ <b>Calendar Countdown</b> — Real-Time Milestone Tracker\n"
-        "└ ❓ <b>Approved FAQ Hub</b> — Instant Knowledge Search\n\n"
-        "👇 <b>Tap a button below or type your question in the chat:</b>"
+        "<i>PPA UTHM • Session 2026/2027 • 🟢 ONLINE</i>\n\n"
+        "👤 <b>STUDENT IDENTITY BADGE</b>\n"
+        f"• 🆔 ID: <code>{user.id}</code>\n"
+        f"• 👤 Name: <b>{html.escape(full_name)}</b>\n"
+        f"• 🏷️ Handle: <b>{html.escape(username)}</b>\n"
+        "• 🎓 Status: <b>Verified Active Student</b>\n\n"
+        "🚀 <b>QUICK ACADEMIC SERVICES</b>\n"
+        "• 📄 <b>Documents</b> — 88 Official PDF Forms &amp; Exam Files\n"
+        "• 💰 <b>Tuition Fees</b> — 2026/2027 Fee Schedules\n"
+        "• 📘 <b>Regulations</b> — Credit Transfer &amp; Attendance\n"
+        "• 🏆 <b>Awards</b> — Diraja, Canselor &amp; Dean's List\n"
+        "• 🧮 <b>GPA Calculator</b> &amp; ⏳ <b>Calendar Countdown</b>\n"
+        "• 📊 <b>Visual Flowcharts</b> &amp; ❓ <b>FAQ Hub</b>\n\n"
+        "👇 <b>Tap a button below or type your question:</b>"
     )
 
 

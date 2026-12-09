@@ -50,17 +50,24 @@ app.config.update(
 @app.errorhandler(500)
 @app.errorhandler(Exception)
 def handle_exception(e):
-    import traceback, html
+    import traceback
     err_str = traceback.format_exc()
     if not err_str or "NoneType: None" in err_str:
         err_str = str(e)
     print("!!! UNHANDLED EXCEPTION IN APP !!!", flush=True)
     print(err_str, flush=True)
-    return f"<!DOCTYPE html><html><body><h2>System Error 500</h2><pre>{html.escape(err_str)}</pre></body></html>", 500
+    return (
+        "<!DOCTYPE html><html><body style='font-family:sans-serif;padding:2rem;'>"
+        "<h2>System Error (500)</h2>"
+        "<p>An unexpected server error occurred. Please try again later or contact the PPA administrator.</p>"
+        "</body></html>"
+    ), 500
 
 
 @app.route("/debug-test")
 def debug_test():
+    if not session.get("admin_id"):
+        return redirect("/")
     info = []
     try:
         conn, engine = database_connection()

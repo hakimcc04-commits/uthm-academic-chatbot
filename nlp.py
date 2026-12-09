@@ -1602,7 +1602,10 @@ def get_bot_response(user_input):
         "rayuan gred", "semak gred", "rayuan gred subjek", "appeal grade",
         "grade appeal", "review grade", "review exam grade", "grade review",
         "recheck grade", "special exam"
-    ]):
+    ]) or (
+        any(w in cleaned_input for w in ["appeal", "rayuan", "recheck", "semak semula"])
+        and any(w in cleaned_input for w in ["grade", "gred", "exam", "peperiksaan", "markah", "result", "keputusan"])
+    ):
         last_prediction["intent"] = "special_exam_appeal"
         last_prediction["confidence"] = 1.0
         return build_response("special_exam_appeal", user_input)
@@ -1624,7 +1627,12 @@ def get_bot_response(user_input):
 
     if any(term in cleaned_input for term in [
         "withdraw course", "withdraw subject", "course withdrawal", "tarik diri kursus", "tarik diri subjek"
-    ]):
+    ]) or (
+        "withdraw" in cleaned_input
+        and any(w in cleaned_input for w in ["course", "subject", "class"])
+        and "study" not in cleaned_input
+        and "university" not in cleaned_input
+    ):
         last_prediction["intent"] = "ppa_course_withdrawal_rules"
         last_prediction["confidence"] = 1.0
         return build_response("ppa_course_withdrawal_rules", user_input)
@@ -1683,8 +1691,12 @@ def get_bot_response(user_input):
         return build_response("repeat_upgrade_course", user_input)
 
     if any(term in cleaned_input for term in [
-        "academic standing", "academic status", "status akademik", "kedudukan baik", "kedudukan bersyarat"
-    ]):
+        "academic standing", "academic status", "status akademik", "kedudukan baik",
+        "kedudukan bersyarat", "kena buang", "gagal dan diberhentikan", "dismissed"
+    ]) or (
+        any(w in cleaned_input for w in ["cgpa", "gpa", "cpa"])
+        and any(w in cleaned_input for w in ["bawah 2", "below 2", "kurang 2", "under 2", "probation", "gagal"])
+    ):
         last_prediction["intent"] = "academic_status"
         last_prediction["confidence"] = 1.0
         return build_response("academic_status", user_input)

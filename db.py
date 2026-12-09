@@ -3,6 +3,12 @@ import sqlite3
 from pathlib import Path
 import pymysql
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 MYSQL_HOST = os.getenv("MYSQL_HOST") or "127.0.0.1"
 raw_port = (os.getenv("MYSQL_PORT") or "3306").strip()
 try:
