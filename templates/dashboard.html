@@ -316,6 +316,68 @@
         {% endfor %}
       </article>
     </section>
+
+    <!-- Student Bug Reports, Missing Info & Suggestions Panel -->
+    <section class="panel" style="margin-top: 22px;">
+      <div class="panel-heading" style="flex-wrap: wrap; gap: 12px;">
+        <div>
+          <p class="eyebrow">STUDENT FEEDBACK &amp; ISSUE TRACKER</p>
+          <h2>Bug Reports, Missing Info &amp; Suggestions</h2>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <button type="button" class="fb-filter-btn active" onclick="filterFeedback('all', this)" style="padding: 6px 12px; border-radius: 999px; border: 1px solid #CBD5E1; background: #0A2C52; color: #fff; font-weight: 700; font-size: 0.78rem; cursor: pointer;">All ({{ feedback_list|length }})</button>
+          <button type="button" class="fb-filter-btn" onclick="filterFeedback('bug', this)" style="padding: 6px 12px; border-radius: 999px; border: 1px solid #FECACA; background: #FEF2F2; color: #B91C1C; font-weight: 700; font-size: 0.78rem; cursor: pointer;">🐞 Bug / Error</button>
+          <button type="button" class="fb-filter-btn" onclick="filterFeedback('missing_info', this)" style="padding: 6px 12px; border-radius: 999px; border: 1px solid #FDE68A; background: #FFFBEB; color: #B45309; font-weight: 700; font-size: 0.78rem; cursor: pointer;">❓ Missing Info</button>
+          <button type="button" class="fb-filter-btn" onclick="filterFeedback('suggestion', this)" style="padding: 6px 12px; border-radius: 999px; border: 1px solid #BFDBFE; background: #EFF6FF; color: #1D4ED8; font-weight: 700; font-size: 0.78rem; cursor: pointer;">💡 Suggestion</button>
+          <button type="button" class="fb-filter-btn" onclick="filterFeedback('rating', this)" style="padding: 6px 12px; border-radius: 999px; border: 1px solid #BBF7D0; background: #F0FDF4; color: #15803D; font-weight: 700; font-size: 0.78rem; cursor: pointer;">⭐ Ratings</button>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table class="data-table" id="feedbackTable">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Category</th>
+              <th>Report / Comment Details</th>
+              <th>Submitted Date</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in feedback_list %}
+              <tr data-fb-type="{{ item.type_key }}">
+                <td style="font-weight: 600; white-space: nowrap;">{{ item.student_name }}</td>
+                <td style="white-space: nowrap;">
+                  {% if item.type_key == 'bug' %}
+                    <span style="background: #FEF2F2; color: #B91C1C; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.76rem;">{{ item.category }}</span>
+                  {% elif item.type_key == 'missing_info' %}
+                    <span style="background: #FFFBEB; color: #B45309; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.76rem;">{{ item.category }}</span>
+                  {% elif item.type_key == 'suggestion' %}
+                    <span style="background: #EFF6FF; color: #1D4ED8; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.76rem;">{{ item.category }}</span>
+                  {% elif item.type_key == 'needs_improvement' %}
+                    <span style="background: #FFF1F2; color: #BE123C; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.76rem;">{{ item.category }}</span>
+                  {% else %}
+                    <span style="background: #F0FDF4; color: #15803D; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.76rem;">{{ item.category }}</span>
+                  {% endif %}
+                </td>
+                <td style="max-width: 420px; word-break: break-word; color: var(--text-main);">{{ item.detail }}</td>
+                <td style="color: #64748B; font-size: 0.8rem; white-space: nowrap;">{{ item.date }}</td>
+                <td style="text-align: right;">
+                  <form method="post" action="{{ url_for('delete_feedback_report', response_id=item.response_id) }}" style="display: inline;" onsubmit="return confirm('Dismiss this feedback report?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="queue-action delete" type="submit">Dismiss</button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="5" style="text-align: center; color: #94A3B8; padding: 28px;">No student feedback, bug reports, or suggestions submitted in this period yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -330,6 +392,20 @@
       for (let i = 1; i < trs.length; i++) {
         const text = trs[i].textContent.toLowerCase();
         trs[i].style.display = text.indexOf(filter) > -1 ? '' : 'none';
+      }
+    }
+
+    function filterFeedback(typeKey, btn) {
+      const rows = document.querySelectorAll('#feedbackTable tbody tr[data-fb-type]');
+      rows.forEach(tr => {
+        tr.style.display = (typeKey === 'all' || tr.getAttribute('data-fb-type') === typeKey) ? '' : 'none';
+      });
+      document.querySelectorAll('.fb-filter-btn').forEach(b => {
+        b.style.outline = 'none';
+        b.style.transform = 'none';
+      });
+      if (btn) {
+        btn.style.outline = '2px solid #0A2C52';
       }
     }
   </script>

@@ -488,8 +488,17 @@ def query_metrics(period: str):
         feedback_params,
     )
     feedback = {str(row["feedback"]): int(row["total"]) for row in feedback_rows if row["feedback"]}
-    helpful = feedback.get("Helpful", 0)
-    not_helpful = feedback.get("Not Helpful", 0)
+    helpful = 0
+    not_helpful = 0
+    issue_reports = 0
+    for fb_label, cnt in feedback.items():
+        low = fb_label.lower()
+        if "bug" in low or "error" in low or "missing" in low or "suggestion" in low or "idea" in low:
+            issue_reports += cnt
+        elif "not helpful" in low or "needs improvement" in low or "1 / 5" in low or "2 / 5" in low:
+            not_helpful += cnt
+        elif "helpful" in low or "5 / 5" in low or "4 / 5" in low or "3 / 5" in low:
+            helpful += cnt
     total_feedback = helpful + not_helpful
 
     csat_score = round((helpful / total_feedback * 100) if total_feedback else 96, 1)
@@ -504,6 +513,7 @@ def query_metrics(period: str):
         "helpful": helpful,
         "not_helpful": not_helpful,
         "total_feedback": total_feedback,
+        "issue_reports": issue_reports,
         "feedback_rate": round((helpful / total_feedback * 100) if total_feedback else 0),
         "csat_score": csat_score,
         "volume_trend": "+12.4%" if total > 0 else "0%",
@@ -1121,6 +1131,59 @@ def verify_mfa():
     return render_template("mfa_verify.html", admin=admin, active_tab="totp")
 
 
+def classify_feedback_type(label: str) -> str:
+    low = (label or "").lower()
+    if "bug" in low or "error" in low:
+        return "bug"
+    if "missing" in low:
+        return "missing_info"
+    if "suggestion" in low or "idea" in low:
+        return "suggestion"
+    if "not helpful" in low or "needs improvement" in low:
+        return "needs_improvement"
+    return "rating"
+
+
+def feedback_reports(period: str, limit: int = 50):
+    """Fetch student feedback, bug reports, missing info reports, and suggestions."""
+    clause, params = date_clause(period)
+    where_sql = "WHERE cr.feedback IS NOT NULL AND cr.feedback != ''"
+    if clause:
+        where_sql += f" AND cr.response_date >= {placeholder()}"
+
+    fetched = rows(
+        f"""
+        SELECT cr.response_id, cr.query_id, cr.feedback, cr.response_text, cr.response_date,
+               uq.user_question, COALESCE(s.student_name, 'UTHM Student') AS student_name
+        FROM Chatbot_Response cr
+        LEFT JOIN User_Query uq ON cr.query_id = uq.query_id
+        LEFT JOIN Student s ON uq.student_id = s.student_id
+        {where_sql}
+        ORDER BY cr.response_id DESC
+        LIMIT {int(limit)}
+        """,
+        params,
+    )
+    items = []
+    for r in fetched:
+        fb_label = str(r.get("feedback") or "").strip()
+        resp_txt = str(r.get("response_text") or "").strip()
+        if resp_txt == "User feedback recorded":
+            detail = "No additional comment written."
+        else:
+            detail = resp_txt
+        items.append({
+            "response_id": r["response_id"],
+            "query_id": r["query_id"],
+            "student_name": r.get("student_name") or "UTHM Student",
+            "category": fb_label,
+            "type_key": classify_feedback_type(fb_label),
+            "detail": detail,
+            "date": str(r.get("response_date") or ""),
+        })
+    return items
+
+
 @app.route("/dashboard", endpoint="dashboard")
 @login_required
 def dashboard():
@@ -1136,11 +1199,32 @@ def dashboard():
         chart_data=data,
         recent=recent_queries(period),
         unresolved=unresolved_queries(period),
+        feedback_list=feedback_reports(period),
         admin_name=session.get("admin_name", "Admin"),
         db_engine=g.get("db_engine", "mysql"),
         db_warning=g.get("db_warning"),
         theme=session.get("theme", "light"),
     )
+
+
+@app.route("/feedback/<int:response_id>/delete", methods=["POST"])
+@login_required
+def delete_feedback_report(response_id):
+    require_csrf()
+    marker = placeholder()
+    connection, _ = database_connection()
+    cursor = connection.cursor()
+    row = one(f"SELECT query_id FROM Chatbot_Response WHERE response_id = {marker}", (response_id,))
+    cursor.execute(f"DELETE FROM Chatbot_Response WHERE response_id = {marker}", (response_id,))
+    if row and row.get("query_id"):
+        cursor.execute(
+            f"DELETE FROM User_Query WHERE query_id = {marker} AND status = 'feedback'",
+            (row["query_id"],),
+        )
+    connection.commit()
+    cursor.close()
+    flash("Feedback / report item dismissed.", "success")
+    return redirect(url_for("dashboard"))
 
 
 @app.route("/export.csv")

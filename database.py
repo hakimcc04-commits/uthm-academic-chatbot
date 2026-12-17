@@ -393,18 +393,68 @@ def save_feedback(student_id, feedback_text):
     cursor = conn.cursor()
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    raw_text = str(feedback_text or "").strip()
+
+    # Extract short category label (<= 50 chars for MySQL VARCHAR(50)) and full detail message
+    if ":" in raw_text and not raw_text.startswith("Rating:"):
+        cat_part, detail_part = raw_text.split(":", 1)
+        category_label = cat_part.strip()[:50]
+        detail_text = detail_part.strip()
+    elif raw_text.startswith("Rating:") and raw_text.count(":") >= 2:
+        # e.g. "Rating: 5 / 5 Stars: Very helpful bot!"
+        parts = raw_text.split(":", 2)
+        category_label = f"{parts[0]}:{parts[1]}".strip()[:50]
+        detail_text = parts[2].strip()
+    else:
+        category_label = raw_text[:50] or "Feedback"
+        detail_text = ""
+
+    # If the student just selected a category and is now submitting their typed comment,
+    # upgrade the latest bare feedback entry for that student instead of duplicating rows.
+    if detail_text:
+        try:
+            cursor.execute("""
+            SELECT cr.response_id, cr.query_id
+            FROM Chatbot_Response cr
+            JOIN User_Query uq ON cr.query_id = uq.query_id
+            WHERE uq.student_id = %s
+              AND uq.status = 'feedback'
+              AND cr.feedback = %s
+              AND cr.response_text = 'User feedback recorded'
+            ORDER BY cr.response_id DESC
+            LIMIT 1
+            """, (student_id, category_label))
+            existing = cursor.fetchone()
+            if existing:
+                resp_id, q_id = existing[0], existing[1]
+                cursor.execute(
+                    "UPDATE User_Query SET user_question = %s, query_date = %s WHERE query_id = %s",
+                    (f"[{category_label}] {detail_text}", now, q_id),
+                )
+                cursor.execute(
+                    "UPDATE Chatbot_Response SET response_text = %s, response_date = %s WHERE response_id = %s",
+                    (detail_text, now, resp_id),
+                )
+                conn.commit()
+                conn.close()
+                return
+        except Exception:
+            pass
+
+    stored_question = f"[{category_label}] {detail_text}" if detail_text else f"[{category_label}]"
+    stored_response = detail_text if detail_text else "User feedback recorded"
 
     cursor.execute("""
     INSERT INTO User_Query (student_id, user_question, intent, query_date, status)
     VALUES (%s, %s, %s, %s, %s)
-    """, (student_id, "Feedback", "Feedback", now, "feedback"))
+    """, (student_id, stored_question, "Feedback", now, "feedback"))
 
     query_id = cursor.lastrowid
 
     cursor.execute("""
     INSERT INTO Chatbot_Response (query_id, response_text, response_date, feedback)
     VALUES (%s, %s, %s, %s)
-    """, (query_id, "User feedback recorded", now, feedback_text))
+    """, (query_id, stored_response, now, category_label))
 
     conn.commit()
     conn.close()
