@@ -1583,83 +1583,183 @@ def get_bot_response(user_input):
             "🏛️ **Official Source:** _UTHM Academic Management Office (PPA)_"
         )
 
-    # --- General Academic Tips & Study Guidance (No admin review needed) ---
-    dean_tip_triggers = [
-        "tips dekan", "tips nak dekan", "tip dekan", "tip nak dekan",
-        "cara dapat dekan", "cara nak dapat dekan", "cara nak dekan", "macam mana nak dekan",
-        "mcm mana nk dekan", "nak dapat dekan", "how to get dean", "deans list tips",
-        "dean list tips", "tips 4 flat", "cara dapat 4 flat", "tips naikkan gpa",
-        "cara naikkan gpa", "cara naikkan cgpa", "tips naikkan cgpa",
-        "how to improve gpa", "how to raise gpa", "how to improve cgpa", "boost gpa"
-    ]
-    study_tip_triggers = [
-        "tips belajar", "tip belajar", "cara belajar", "tips exam", "tip exam",
-        "tips peperiksaan", "tips final", "tips urus masa", "cara urus masa",
-        "tips assignment", "tips psm", "study tips", "exam tips", "how to study",
-        "time management", "how to prepare for exam", "prepare for final",
-        "motivasi belajar", "study motivation", "how to focus"
-    ]
-    if any(term in cleaned_input for term in dean_tip_triggers):
-        last_prediction["intent"] = "general_academic_tips"
-        last_prediction["confidence"] = 1.0
-        language = detect_language(user_input)
-        conversation_context["last_intent"] = "general_academic_tips"
-        conversation_context["last_language"] = language
-        set_ui_choices("after", after_answer_choices(language))
-        if language == "bm":
-            return (
-                "🏆 **TIPS CAPAI ANUGERAH DEKAN & CEMERLANG GPA DI UTHM**\n\n"
-                "Secara rasmi, **Anugerah Dekan UTHM** memerlukan **GPA semester sekurang-kurangnya 3.50** "
-                "dengan pendaftaran minimum **12 jam kredit** tanpa sebarang kursus gagal.\n\n"
-                "💡 **Strategi Praktikal Untuk Capai Dekan:**\n"
-                "• 🎯 **Kuasai Markah Kerja Kursus (Carry Marks):** Pastikan markah kuiz, tugasan, makmal, dan projek sentiasa tinggi (sasarkan 80% ke atas) kerana ia memberi kelebihan besar sebelum peperiksaan akhir.\n"
-                "• 📅 **Rancang Jadual Mingguan Awal:** Semak silibus kursus pada Minggu 1, catat semua tarikh tutup tugasan, dan elakkan membuat kerja saat akhir.\n"
-                "• 🧮 **Gunakan GPA Target Calculator:** Kira gred sasaran setiap subjek lebih awal (boleh guna arahan `/calculator` di chatbot ini).\n"
-                "• 👥 **Belajar Berkumpulan & Rujuk Pensyarah:** Bincang soalan tahun lepas (past year papers) bersama rakan dan gunakan waktu rundingan pensyarah apabila kurang faham.\n"
-                "• ✅ **Jaga Kehadiran 100%:** Kehadiran minimum UTHM ialah 80%, namun hadir penuh membantu anda tidak terlepas tip peperiksaan dan penilaian berterusan.\n\n"
-                "📌 _Ini adalah panduan akademik umum. Untuk syarat rasmi anugerah, anda boleh rujuk menu **Awards & Recognition**._"
-            )
-        return (
-            "🏆 **TIPS TO ACHIEVE DEAN'S LIST & HIGH GPA AT UTHM**\n\n"
-            "Officially, the **UTHM Dean's List Award** requires a semester **GPA of at least 3.50** "
-            "with a minimum of **12 registered credit hours** and no failed courses.\n\n"
-            "💡 **Practical Strategies for Success:**\n"
-            "• 🎯 **Maximize Carry Marks Early:** Aim for 80%+ in quizzes, labs, assignments, and projects so you enter the final exam with a strong buffer.\n"
-            "• 📅 **Plan Your Semester From Week 1:** Map out every coursework deadline and test date early to avoid last-minute pressure.\n"
-            "• 🧮 **Track With the GPA Calculator:** Simulate your target grades for each subject using the `/calculator` tool in this bot.\n"
-            "• 👥 **Practice Past-Year Papers & Consult Lecturers:** Review previous exam formats with study peers and clarify weak topics during consultation hours.\n"
-            "• ✅ **Maintain Full Attendance:** While UTHM's minimum requirement is 80%, consistent attendance ensures you never miss key exam hints or coursework updates.\n\n"
-            "📌 _This is general academic advice. For official award criteria, check **Awards & Recognition** in the main menu._"
-        )
+    # --- General Academic Advice & Study Guidance (Flexible matching; no admin review needed) ---
+    is_specific_official_lookup = any(term in cleaned_input for term in [
+        "tarikh akhir", "tarikh tutup", "bila tarikh", "bilakah tarikh", "penangguhan yuran",
+        "biasiswa", "scholarship", "loker", "locker", "asrama", "hostel", "borang", "denda",
+        "syarat anugerah", "syarat rasmi", "berapa yuran", "jadual peperiksaan", "exam timetable",
+        "pindah kredit", "credit transfer", "tarik diri", "withdraw", "rayuan gred", "appeal grade"
+    ])
+    is_general_advice_cue = any(cue in cleaned_input for cue in [
+        "tips", "tip", "cara", "macam mana", "mcm mana", "bagaimana", "kaedah", "strategi",
+        "atasi", "yakin", "motivasi", "how to", "how can", "how do i", "good ways",
+        "best way", "advice", "what should", "stay motivated", "prepare for", "maintain", "strong cgpa"
+    ])
 
-    if any(term in cleaned_input for term in study_tip_triggers):
-        last_prediction["intent"] = "general_academic_tips"
-        last_prediction["confidence"] = 1.0
-        language = detect_language(user_input)
-        conversation_context["last_intent"] = "general_academic_tips"
-        conversation_context["last_language"] = language
-        set_ui_choices("after", after_answer_choices(language))
-        if language == "bm":
+    if not is_specific_official_lookup and is_general_advice_cue:
+        # Category A: Dean's List / High GPA / First-Year CGPA Strategy
+        if any(k in cleaned_input for k in [
+            "dekan", "dean", "4 flat", "naikkan gpa", "naikkan cgpa", "strong cgpa",
+            "maintain cgpa", "improve gpa", "raise gpa", "improve cgpa", "boost gpa", "first year", "semester satu"
+        ]):
+            last_prediction["intent"] = "general_academic_tips"
+            last_prediction["confidence"] = 1.0
+            language = detect_language(user_input)
+            conversation_context["last_intent"] = "general_academic_tips"
+            conversation_context["last_language"] = language
+            set_ui_choices("after", after_answer_choices(language))
+            if language == "bm":
+                return (
+                    "🏆 **TIPS CAPAI ANUGERAH DEKAN & KEKALKAN CGPA CEMERLANG DI UTHM**\n\n"
+                    "Secara rasmi, **Anugerah Dekan UTHM** memerlukan **GPA semester sekurang-kurangnya 3.50** "
+                    "dengan pendaftaran minimum **12 jam kredit** tanpa sebarang kursus gagal.\n\n"
+                    "💡 **Strategi Praktikal Untuk Capai & Kekalkan Pointer Tinggi:**\n"
+                    "• 🎯 **Kuasai Markah Kerja Kursus (Carry Marks):** Sasarkan 80% ke atas bagi kuiz, makmal, tugasan, dan projek kerana ia menjadi penyumbang besar sebelum peperiksaan akhir.\n"
+                    "• 📅 **Rancang Dari Minggu Pertama:** Semak silibus setiap kursus, tandakan tarikh penting, dan elakkan menangguhkan tugasan hingga saat akhir.\n"
+                    "• 🧮 **Simulasi Sasaran Gred:** Gunakan arahan `/calculator` di chatbot ini untuk mengira gred sasaran setiap subjek.\n"
+                    "• 👥 **Bincang Kertas Lepas & Rujuk Pensyarah:** Latih diri dengan past year papers dan gunakan masa rundingan pensyarah bila kurang faham.\n"
+                    "• ✅ **Jaga Kehadiran Penuh:** Walaupun syarat minimum UTHM ialah 80%, hadir setiap kuliah membantu anda menangkap fokus utama peperiksaan.\n\n"
+                    "📌 _Ini adalah panduan akademik umum. Untuk syarat rasmi anugerah, rujuk menu **Awards & Recognition**._"
+                )
             return (
-                "📚 **PANDUAN & TIPS BELAJAR BERKESAN DI UNIVERSITI**\n\n"
-                "Berikut ialah beberapa amalan berkesan untuk membantu prestasi akademik anda sepanjang semester:\n\n"
-                "• ⏱️ **Gunakan Teknik Pomodoro:** Belajar secara fokus selama 25 hingga 40 minit diikuti rehat ringkas 5 minit supaya minda kekal segar.\n"
-                "• 📝 **Ulang Kaji Aktif (Active Recall):** Ringkaskan nota kuliah dengan ayat sendiri dan uji diri menggunakan soalan tutorial serta kertas peperiksaan lepas.\n"
-                "• 🗂️ **Susun Keutamaan Tugasan:** Dahulukan subjek berjam kredit tinggi (3 hingga 4 kredit) kerana ia memberi impak paling besar kepada GPA/CGPA.\n"
-                "• 🤝 **Manfaatkan Sumber Kampus:** Rujuk Penasihat Akademik (PA), pensyarah kursus, serta bahan rujukan Perpustakaan Tunku Tun Aminah (PTTA).\n"
-                "• 😴 **Jaga Kesihatan & Tidur Mencukupi:** Elakkan berjaga malam sebelum peperiksaan kerana tidur yang cukup membantu daya ingatan dan fokus.\n\n"
-                "💡 _Anda juga boleh gunakan `/calculator` untuk mengira sasaran GPA atau `/countdown` untuk menyemak baki minggu akademik._"
+                "🏆 **TIPS TO ACHIEVE DEAN'S LIST & MAINTAIN A STRONG CGPA AT UTHM**\n\n"
+                "Officially, the **UTHM Dean's List Award** requires a semester **GPA of at least 3.50** "
+                "with a minimum of **12 registered credit hours** and no failed courses.\n\n"
+                "💡 **Practical Strategies From Semester One:**\n"
+                "• 🎯 **Protect Your Carry Marks Early:** Aim for 80%+ in quizzes, labs, and coursework so you enter final exams with a comfortable cushion.\n"
+                "• 📅 **Start Strong in Week 1:** Map out every syllabus deadline early and build a weekly revision habit rather than cramming.\n"
+                "• 🧮 **Track With the GPA Calculator:** Use `/calculator` in this chatbot to plan the exact grades needed for your target CGPA.\n"
+                "• 👥 **Use Past-Year Papers & Lecturer Consultations:** Practice real exam patterns and clarify difficult concepts early.\n"
+                "• ✅ **Prioritize High-Credit Courses:** Give extra focus to 3- and 4-credit subjects since they carry the largest impact on your CGPA.\n\n"
+                "📌 _This is general academic advice. For official award criteria, check **Awards & Recognition** in the main menu._"
             )
-        return (
-            "📚 **EFFECTIVE UNIVERSITY STUDY & EXAM PREPARATION TIPS**\n\n"
-            "Here are practical habits to strengthen your academic performance throughout the semester:\n\n"
-            "• ⏱️ **Use Focused Study Blocks:** Study in focused 25 to 40-minute sessions with short 5-minute breaks to keep concentration sharp.\n"
-            "• 📝 **Practice Active Recall:** Summarize lecture notes in your own words and test yourself with tutorial exercises and past-year exam papers.\n"
-            "• 🗂️ **Prioritize High-Credit Courses:** Give extra focus to 3- and 4-credit subjects since they carry the largest weight in your GPA and CGPA.\n"
-            "• 🤝 **Use Campus Support Early:** Reach out to lecturers, your Academic Advisor (PA), and study groups whenever a topic feels unclear.\n"
-            "• 😴 **Protect Your Rest Before Exams:** Consistent revision paired with proper sleep improves memory retention far more than last-minute cramming.\n\n"
-            "💡 _You can also use `/calculator` to simulate your target GPA or `/countdown` to track upcoming semester milestones._"
-        )
+
+        # Category B: Time Management & Balancing Study + Co-Curricular / Clubs
+        if any(k in cleaned_input for k in [
+            "urus masa", "pengurusan masa", "time management", "persatuan", "kokurikulum",
+            "kelab", "seimbang", "balance"
+        ]):
+            last_prediction["intent"] = "general_academic_tips"
+            last_prediction["confidence"] = 1.0
+            language = detect_language(user_input)
+            conversation_context["last_intent"] = "general_academic_tips"
+            conversation_context["last_language"] = language
+            set_ui_choices("after", after_answer_choices(language))
+            if language == "bm":
+                return (
+                    "⏰ **PANDUAN PENGURUSAN MASA ANTARA BELAJAR & AKTIVITI PERSATUAN**\n\n"
+                    "Mengimbangi akademik dan aktiviti kampus sangat penting supaya CGPA kekal mantap sambil membina kemahiran insaniah:\n\n"
+                    "• 🗓️ **Gunakan Jadual Mingguan (Time Blocking):** Tetapkan blok waktu tetap untuk kuliah, ulang kaji, dan mesyuarat persatuan menggunakan Google Calendar atau Notion.\n"
+                    "• 🎯 **Utamakan Tugasan Mengikut Keutamaan:** Selesaikan tugasan akademik berimpak tinggi dan tarikh tutup terdekat dahulu sebelum komitmen luar kuliah.\n"
+                    "• 🚦 **Hadkan Bilangan Jawatan Aktif:** Pilih 1 hingga 2 persatuan yang benar-benar relevan dengan kerjaya anda agar tidak keletihan (burnout).\n"
+                    "• 🤝 **Agihkan Tugas Secara Berpasukan:** Dalam persatuan, belajar delegasi tugasan dan elakkan memikul semua kerja seorang diri.\n"
+                    "• 🛡️ **Lindungi Minggu Peperiksaan:** Maklumkan awal kepada jawatankuasa persatuan untuk memberi fokus penuh kepada ulang kaji 2 minggu sebelum peperiksaan akhir.\n\n"
+                    "💡 _Anda juga boleh guna `/countdown` untuk memantau tarikh penting kalendar akademik UTHM._"
+                )
+            return (
+                "⏰ **TIME MANAGEMENT TIPS: BALANCING STUDY & CAMPUS ACTIVITIES**\n\n"
+                "Balancing academics with clubs and societies builds strong soft skills without hurting your CGPA:\n\n"
+                "• 🗓️ **Use Weekly Time Blocking:** Reserve dedicated blocks for classes, revision, and club meetings in Google Calendar or a planner.\n"
+                "• 🎯 **Prioritize Academic Deadlines First:** Complete high-weight coursework and upcoming tests before committing extra hours to events.\n"
+                "• 🚦 **Be Selective With Roles:** Focus on 1 to 2 meaningful clubs instead of overcommitting and risking burnout.\n"
+                "• 🤝 **Delegate Inside Committees:** Share event responsibilities clearly with teammates instead of carrying everything alone.\n"
+                "• 🛡️ **Protect Exam Weeks:** Scale back co-curricular duties at least two weeks before final exams to focus on revision.\n\n"
+                "💡 _Use `/countdown` anytime to track key UTHM academic milestones._"
+            )
+
+        # Category C: Viva, Presentation, FYP / PSM, Literature Review & Topic Selection
+        if any(k in cleaned_input for k in [
+            "viva", "pembentangan", "presentation", "psm", "fyp", "projek tahun akhir",
+            "final year project", "literature review", "kajian literatur", "tajuk projek", "proposal"
+        ]):
+            last_prediction["intent"] = "general_academic_tips"
+            last_prediction["confidence"] = 1.0
+            language = detect_language(user_input)
+            conversation_context["last_intent"] = "general_academic_tips"
+            conversation_context["last_language"] = language
+            set_ui_choices("after", after_answer_choices(language))
+            if language == "bm":
+                return (
+                    "🎤 **PANDUAN PEMBENTANGAN VIVA, PEMILIHAN TAJUK & PENULISAN PSM/FYP**\n\n"
+                    "Berikut ialah panduan praktikal untuk membantu anda cemerlang dalam Projek Sarjana Muda (PSM):\n\n"
+                    "• 🎯 **Pemilihan Tajuk PSM:** Pilih masalah sebenar yang jelas skopnya, boleh diukur hasil ujiannya, serta selari dengan kepakaran penyelia anda.\n"
+                    "• 📚 **Penulisan Literature Review:** Susun kajian lepas mengikut tema atau pendekatan teknologi, bandingkan kekuatan serta kelemahan dalam jadual, dan tunjukkan jurang (research gap) yang diselesaikan projek anda.\n"
+                    "• 🖥️ **Slide Pembentangan Viva Ringkas:** Gunakan poin ringkas, rajah seni bina/ERD yang jelas, dan elakkan perenggan panjang pada slide.\n"
+                    "• 🧪 **Sediakan Demo & Pelan Sandaran:** Uji sistem secara live sebelum viva dan simpan video rakaman demo sebagai sandaran jika internet terganggu.\n"
+                    "• 💬 **Jawab Soalan Panel Dengan Yakin:** Dengar soalan hingga habis, kaitkan jawapan dengan objektif serta keputusan ujian projek anda, dan akui batasan sistem secara jujur sebagai cadangan penambahbaikan masa depan.\n\n"
+                    "📌 _Ini adalah panduan akademik umum. Untuk format laporan rasmi fakulti, rujuk garis panduan PSM fakulti anda._"
+                )
+            return (
+                "🎤 **FYP / PSM GUIDE: TOPIC SELECTION, LITERATURE REVIEW & VIVA TIPS**\n\n"
+                "Here are practical guidelines to excel in your Final Year Project (FYP / PSM):\n\n"
+                "• 🎯 **Choosing a Strong Topic:** Pick a real, well-scoped problem with measurable testing outcomes that aligns with your supervisor's expertise.\n"
+                "• 📚 **Writing a Clear Literature Review:** Group prior studies by theme or technique, summarize their pros and limitations in a comparison table, and clearly state the gap your system addresses.\n"
+                "• 🖥️ **Keep Viva Slides Clean:** Highlight problem statement, objectives, architecture, and test results using visuals instead of walls of text.\n"
+                "• 🧪 **Prepare a Backup Demo:** Test your live system beforehand and keep a short recorded walkthrough ready in case of network issues.\n"
+                "• 💬 **Handle Panel Q&A Confidently:** Listen carefully, link your answer back to your objectives and evaluation data, and frame limitations constructively as future work.\n\n"
+                "📌 _This is general academic advice. Refer to your faculty PSM handbook for official thesis formatting rules._"
+            )
+
+        # Category D: Group Assignment & Teamwork Management
+        if any(k in cleaned_input for k in [
+            "kerja kumpulan", "group assignment", "group project", "ahli kumpulan",
+            "free rider", "teamwork", "tugasan berkumpulan"
+        ]):
+            last_prediction["intent"] = "general_academic_tips"
+            last_prediction["confidence"] = 1.0
+            language = detect_language(user_input)
+            conversation_context["last_intent"] = "general_academic_tips"
+            conversation_context["last_language"] = language
+            set_ui_choices("after", after_answer_choices(language))
+            if language == "bm":
+                return (
+                    "🤝 **TIPS MENGURUS KERJA KUMPULAN (GROUP ASSIGNMENT) DENGAN BERKESAN**\n\n"
+                    "Kerja berkumpulan yang teratur mengelakkan beban berat di saat akhir:\n\n"
+                    "• 📋 **Agih Tugas Bertulis Dari Awal:** Bahagikan bahagian tugasan secara jelas beserta tarikh siap dalaman (2–3 hari sebelum tarikh tutup sebenar).\n"
+                    "• 💬 **Gunakan Rekod Komunikasi Jelas:** Pantau kemajuan melalui kumpulan WhatsApp/Telegram atau Google Docs supaya sumbangan setiap ahli dapat dilihat secara telus.\n"
+                    "• 🗣️ **Tegur Secara Profesional & Awal:** Jika ada ahli kurang memberi kerjasama, hubungi secara peribadi dengan baik dan berikan tugasan kecil yang spesifik beserta tempoh jelas.\n"
+                    "• 👨‍🏫 **Maklumkan Pensyarah Jika Berlarutan:** Sekiranya tiada perubahan selepas peringatan berhemah, simpan bukti pembahagian kerja dan maklumkan pensyarah kursus lebih awal (bukan pada hari penghantaran)."
+                )
+            return (
+                "🤝 **TIPS FOR MANAGING GROUP ASSIGNMENTS & TEAMWORK**\n\n"
+                "Clear structure prevents last-minute stress in university group projects:\n\n"
+                "• 📋 **Assign Written Tasks Early:** Divide every section clearly with internal deadlines 2 to 3 days before the official submission date.\n"
+                "• 💬 **Track Progress Transparently:** Collaborate in shared tools (Google Docs, GitHub, or Telegram) so each member's contribution is visible.\n"
+                "• 🗣️ **Address Issues Early & Politely:** If a teammate is unresponsive, message them respectfully with a clear, bite-sized task and deadline.\n"
+                "• 👨‍🏫 **Escalate Early When Needed:** If cooperation still fails, keep records of task allocation and inform your lecturer well before submission day."
+            )
+
+        # Category E: Exam Anxiety, Open-Book Exam, Note-Taking, Motivation & General Study Tips
+        if any(k in cleaned_input for k in [
+            "belajar", "study", "exam", "peperiksaan", "final", "gemuruh", "nervous", "gugup",
+            "anxiety", "stress", "nota", "note", "open book", "open-book", "motivasi",
+            "motivated", "fokus", "focus", "ingat", "ulang kaji", "hafal", "subjek susah", "difficult"
+        ]):
+            last_prediction["intent"] = "general_academic_tips"
+            last_prediction["confidence"] = 1.0
+            language = detect_language(user_input)
+            conversation_context["last_intent"] = "general_academic_tips"
+            conversation_context["last_language"] = language
+            set_ui_choices("after", after_answer_choices(language))
+            if language == "bm":
+                return (
+                    "📚 **PANDUAN BELAJAR, NOTA KULIAH & PERSEDIAAN PEPERIKSAAN**\n\n"
+                    "Berikut ialah amalan terbukti berkesan untuk membantu anda belajar lebih fokus, mengingat lebih lama, dan kekal tenang semasa peperiksaan:\n\n"
+                    "• 📝 **Buat Nota Aktif (Cornell / Peta Minda):** Ringkaskan konsep utama dengan ayat sendiri selepas setiap kuliah dan catat kata kunci penting bagi memudahkan ulang kaji pantas.\n"
+                    "• ⏱️ **Belajar Secara Berfasa (Pomodoro):** Fokus 25 hingga 40 minit diikuti rehat 5 minit; pecahkan subjek sukar kepada topik kecil supaya lebih mudah dihadam.\n"
+                    "• 📖 **Strategi Open-Book & Final Exam:** Susun indeks nota mengikut bab (sticky tabs), fahami konsep aplikasi (bukan sekadar hafalan), dan latih diri menjawab soalan tahun lepas mengikut masa sebenar.\n"
+                    "• 🧘 **Atasi Gemuruh Sebelum Dewan Peperiksaan:** Sediakan slip peperiksaan dan alat tulis malam sebelumnya, tidur cukup sekurang-kurangnya 6 hingga 7 jam, dan tarik nafas perlahan sebelum mula membaca soalan.\n"
+                    "• 💡 **Kekalkan Motivasi:** Tetapkan sasaran kecil setiap minggu dan gunakan `/calculator` atau `/countdown` untuk memantau kemajuan semester anda."
+                )
+            return (
+                "📚 **STUDY HABITS, NOTE-TAKING, MOTIVATION & EXAM PREPARATION GUIDE**\n\n"
+                "Here are proven strategies to stay motivated, retain concepts better, and perform calmly in exams:\n\n"
+                "• 📝 **Take Active Notes (Cornell / Mind Maps):** Summarize lecture concepts in your own words right after class and highlight key formulas or definitions.\n"
+                "• ⏱️ **Break Hard Subjects Into Small Wins:** Study in focused 25 to 40-minute blocks with short breaks, tackling one subtopic at a time to stay motivated.\n"
+                "• 📖 **Open-Book & Final Exam Prep:** Index your notes by chapter with clear tabs, focus on applying concepts rather than memorizing pages, and practice timed past-year questions.\n"
+                "• 🧘 **Manage Exam Nervousness:** Prepare your exam slip and stationery the night before, get proper sleep, and read all instructions calmly before starting.\n"
+                "• 💡 **Track Your Progress:** Use `/calculator` to simulate your target GPA or `/countdown` to stay ahead of semester milestones."
+            )
 
     # 4. Study duration
     if any(word in cleaned_input for word in [

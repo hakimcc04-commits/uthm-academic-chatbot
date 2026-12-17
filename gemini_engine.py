@@ -149,12 +149,12 @@ Tugas utama anda:
 def query_gemini(user_query: str, context: dict = None) -> str:
     client = get_client()
     if not client:
+        print("[WARN Gemini] GEMINI_API_KEY is not configured.", flush=True)
         return None
 
-    dynamic_kb = retrieve_dynamic_context(user_query, max_qa=15)
+    dynamic_kb = retrieve_dynamic_context(user_query, max_qa=10)
     contents_text = f"{dynamic_kb}\n\n=== SOALAN PENGGUNA ===\n{user_query}"
 
-    # Use gemini-flash-lite-latest for instant ~2 second responses with fallback to gemini-flash-latest
     models_to_try = [
         "gemini-flash-lite-latest",
         "gemini-flash-latest"
@@ -169,18 +169,19 @@ def query_gemini(user_query: str, context: dict = None) -> str:
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_INSTRUCTIONS,
                     temperature=0.2,
-                    max_output_tokens=1500
+                    max_output_tokens=1000
                 )
             )
             elapsed = time.time() - start_t
             if res and res.text:
                 reply_txt = res.text.strip()
                 if "UNANSWERED_NEEDS_ADMIN" in reply_txt:
-                    print(f"[DEBUG Gemini] Specific info not in KB -> routing to unanswered queue.")
+                    print(f"[DEBUG Gemini] Specific info not in KB -> routing to unanswered queue.", flush=True)
                     return None
-                print(f"[DEBUG Gemini Speed] Model {model_name} responded in {elapsed:.2f}s")
+                print(f"[DEBUG Gemini Speed] Model {model_name} responded in {elapsed:.2f}s", flush=True)
                 return reply_txt
-        except Exception:
+        except Exception as err:
+            print(f"[WARN Gemini] {model_name} failed: {err}", flush=True)
             continue
 
     return None
