@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Registration · UTHM Academic Analytics</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <section class="brand-panel">
+      <div class="crest">UA</div>
+      <p class="eyebrow">UTHM ACADEMIC CHATBOT</p>
+      <h1>Register a PPA administrator account.</h1>
+      <p>Authorized Pejabat Pengurusan Akademik (PPA) officers can register here to manage FAQs, review unanswered enquiries, and export executive reports.</p>
+      <div class="brand-points">
+        <span>Role-protected</span><span>PBKDF2 + MFA ready</span><span>PPA UTHM</span>
+      </div>
+    </section>
+    <section class="login-card">
+      <p class="eyebrow">ADMIN REGISTRATION</p>
+      <h2>Create admin account</h2>
+      <p class="muted">Enter your officer details and PPA authorization code to register.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+      {% endwith %}
+      <form method="post">
+        <label>Username
+          <input name="username" autocomplete="username" required autofocus placeholder="e.g. ppa_officer1" value="{{ form_username or '' }}">
+        </label>
+        <label>Official Email
+          <input name="email" type="email" autocomplete="email" required placeholder="e.g. officer@uthm.edu.my" value="{{ form_email or '' }}">
+        </label>
+        <label>Password (min. 8 characters)
+          <input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="Create a strong password">
+        </label>
+        <label>Confirm Password
+          <input name="confirm_password" type="password" autocomplete="new-password" required minlength="8" placeholder="Re-enter your password">
+        </label>
+        <label>PPA Authorization Code
+          <input name="invite_code" type="password" required placeholder="Enter authorization code (e.g. UTHM-PPA-2026)">
+        </label>
+        <button class="primary-button" type="submit">Register admin account <span>&rarr;</span></button>
+      </form>
+      <div style="margin-top: 14px; text-align: center;">
+        <span class="muted" style="font-size: 0.88rem;">Already have an account?</span>
+        <a class="forgot-link" href="{{ url_for('login') }}" style="color: #1976D2; font-size: 0.88rem; font-weight: 600; text-decoration: none; margin-left: 4px;">Back to Sign In</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

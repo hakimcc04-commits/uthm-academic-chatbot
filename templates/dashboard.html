@@ -297,7 +297,7 @@
               <small style="color: var(--text-muted); font-size: 0.75rem;">{{ query.intent.replace('_', ' ') }} · {{ query.query_date }}</small>
               
               <div class="queue-actions">
-                <a class="queue-action faq" href="{{ url_for('approve_as_faq', query_id=query.query_id) }}">Approve FAQ</a>
+                <a class="queue-action faq" href="{{ url_for('approve_as_faq', query_id=query.query_id) }}">Answer &amp; Approve FAQ</a>
                 <form method="post" action="{{ url_for('resolve_query', query_id=query.query_id) }}" style="display: inline;">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="queue-action resolve" type="submit">Mark Resolved</button>

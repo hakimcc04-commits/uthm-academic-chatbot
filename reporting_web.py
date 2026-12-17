@@ -12,6 +12,7 @@ import csv
 import hashlib
 import io
 import os
+import re
 import secrets
 import smtplib
 import sqlite3
@@ -978,6 +979,52 @@ def login():
     except Exception as e:
         import traceback, html
         return f"<h2>LOGIN EXCEPTION DETECTED: {html.escape(str(e))}</h2><pre>{html.escape(traceback.format_exc())}</pre>", 200
+
+
+@app.route("/register", endpoint="register_admin", methods=["GET", "POST"])
+def register_admin():
+    if "admin_id" in session:
+        return redirect("/dashboard")
+
+    form_username = ""
+    form_email = ""
+    if request.method == "POST":
+        form_username = request.form.get("username", "").strip()
+        form_email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        invite_code = request.form.get("invite_code", "").strip()
+        expected_code = os.getenv("ADMIN_REGISTER_CODE", "UTHM-PPA-2026").strip()
+
+        if len(form_username) < 3 or not re.fullmatch(r"[A-Za-z0-9._-]+", form_username):
+            flash("Username must be at least 3 characters (letters, numbers, dot, underscore, or hyphen).", "error")
+        elif "@" not in form_email or "." not in form_email.split("@")[-1]:
+            flash("Please enter a valid official email address.", "error")
+        elif len(password) < 8:
+            flash("Password must be at least 8 characters long.", "error")
+        elif password != confirm_password:
+            flash("Passwords do not match. Please re-enter.", "error")
+        elif not secrets.compare_digest(invite_code, expected_code):
+            flash("Invalid PPA authorization code. Registration denied.", "error")
+        else:
+            marker = placeholder()
+            existing = one(f"SELECT admin_id FROM Admin WHERE username = {marker}", (form_username,))
+            if existing:
+                flash("Username is already registered. Please choose another username.", "error")
+            else:
+                hashed = generate_password_hash(password, method="pbkdf2:sha256")
+                connection, _ = database_connection()
+                cursor = connection.cursor()
+                cursor.execute(
+                    f"INSERT INTO Admin (username, password, email) VALUES ({marker}, {marker}, {marker})",
+                    (form_username, hashed, form_email),
+                )
+                connection.commit()
+                cursor.close()
+                flash(f"Administrator account '{form_username}' created successfully! You may now sign in.", "success")
+                return redirect(url_for("login"))
+
+    return render_template("register.html", form_username=form_username, form_email=form_email)
 
 
 @app.route("/mfa", endpoint="verify_mfa", methods=["GET", "POST"])
