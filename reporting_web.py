@@ -993,8 +993,6 @@ def register_admin():
         form_email = request.form.get("email", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
-        invite_code = request.form.get("invite_code", "").strip()
-        expected_code = os.getenv("ADMIN_REGISTER_CODE", "UTHM-PPA-2026").strip()
 
         if len(form_username) < 3 or not re.fullmatch(r"[A-Za-z0-9._-]+", form_username):
             flash("Username must be at least 3 characters (letters, numbers, dot, underscore, or hyphen).", "error")
@@ -1004,8 +1002,6 @@ def register_admin():
             flash("Password must be at least 8 characters long.", "error")
         elif password != confirm_password:
             flash("Passwords do not match. Please re-enter.", "error")
-        elif not secrets.compare_digest(invite_code, expected_code):
-            flash("Invalid PPA authorization code. Registration denied.", "error")
         else:
             marker = placeholder()
             existing = one(f"SELECT admin_id FROM Admin WHERE username = {marker}", (form_username,))

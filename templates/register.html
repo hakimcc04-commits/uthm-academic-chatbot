@@ -20,7 +20,7 @@
     <section class="login-card">
       <p class="eyebrow">ADMIN REGISTRATION</p>
       <h2>Create admin account</h2>
-      <p class="muted">Enter your officer details and PPA authorization code to register.</p>
+      <p class="muted">Enter your officer details below to create an administrator account.</p>
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
       {% endwith %}
@@ -36,9 +36,6 @@
         </label>
         <label>Confirm Password
           <input name="confirm_password" type="password" autocomplete="new-password" required minlength="8" placeholder="Re-enter your password">
-        </label>
-        <label>PPA Authorization Code
-          <input name="invite_code" type="password" required placeholder="Enter authorization code (e.g. UTHM-PPA-2026)">
         </label>
         <button class="primary-button" type="submit">Register admin account <span>&rarr;</span></button>
       </form>
