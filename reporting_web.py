@@ -981,6 +981,24 @@ def login():
         return f"<h2>LOGIN EXCEPTION DETECTED: {html.escape(str(e))}</h2><pre>{html.escape(traceback.format_exc())}</pre>", 200
 
 
+def validate_strong_password(password: str):
+    """Enforce strong admin password policy: >=8 chars, uppercase, lowercase, digit, and symbol."""
+    missing = []
+    if len(password) < 8:
+        missing.append("at least 8 characters")
+    if not re.search(r"[A-Z]", password):
+        missing.append("an uppercase letter (A-Z)")
+    if not re.search(r"[a-z]", password):
+        missing.append("a lowercase letter (a-z)")
+    if not re.search(r"[0-9]", password):
+        missing.append("a number (0-9)")
+    if not re.search(r"[^A-Za-z0-9]", password):
+        missing.append("a special symbol (e.g. @, #, !, $)")
+    if missing:
+        return "Password must include " + ", ".join(missing) + "."
+    return None
+
+
 @app.route("/register", endpoint="register_admin", methods=["GET", "POST"])
 def register_admin():
     if "admin_id" in session:
@@ -994,12 +1012,13 @@ def register_admin():
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
 
+        pw_error = validate_strong_password(password)
         if len(form_username) < 3 or not re.fullmatch(r"[A-Za-z0-9._-]+", form_username):
             flash("Username must be at least 3 characters (letters, numbers, dot, underscore, or hyphen).", "error")
         elif "@" not in form_email or "." not in form_email.split("@")[-1]:
             flash("Please enter a valid official email address.", "error")
-        elif len(password) < 8:
-            flash("Password must be at least 8 characters long.", "error")
+        elif pw_error:
+            flash(pw_error, "error")
         elif password != confirm_password:
             flash("Passwords do not match. Please re-enter.", "error")
         else:

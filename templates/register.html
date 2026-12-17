@@ -31,14 +31,45 @@
         <label>Official Email
           <input name="email" type="email" autocomplete="email" required placeholder="e.g. officer@uthm.edu.my" value="{{ form_email or '' }}">
         </label>
-        <label>Password (min. 8 characters)
-          <input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="Create a strong password">
+        <label>Password
+          <input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="Create a strong password">
         </label>
+        <ul id="pw-rules" style="list-style:none; padding:6px 10px; margin:-6px 0 10px 0; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:0.78rem; color:#64748B; display:grid; grid-template-columns:1fr 1fr; gap:4px 10px;">
+          <li id="r-len">○ Min. 8 characters</li>
+          <li id="r-upper">○ Uppercase (A-Z)</li>
+          <li id="r-lower">○ Lowercase (a-z)</li>
+          <li id="r-num">○ Number (0-9)</li>
+          <li id="r-sym" style="grid-column:1 / -1;">○ Special symbol (!@#$%^&amp;*)</li>
+        </ul>
         <label>Confirm Password
-          <input name="confirm_password" type="password" autocomplete="new-password" required minlength="8" placeholder="Re-enter your password">
+          <input id="reg-confirm" name="confirm_password" type="password" autocomplete="new-password" required minlength="8" placeholder="Re-enter your password">
         </label>
         <button class="primary-button" type="submit">Register admin account <span>&rarr;</span></button>
       </form>
+      <script>
+        (function () {
+          const pw = document.getElementById('reg-password');
+          const rules = [
+            ['r-len',   v => v.length >= 8,          'Min. 8 characters'],
+            ['r-upper', v => /[A-Z]/.test(v),        'Uppercase (A-Z)'],
+            ['r-lower', v => /[a-z]/.test(v),        'Lowercase (a-z)'],
+            ['r-num',   v => /[0-9]/.test(v),        'Number (0-9)'],
+            ['r-sym',   v => /[^A-Za-z0-9]/.test(v), 'Special symbol (!@#$%^&*)']
+          ];
+          function update() {
+            const v = pw.value || '';
+            rules.forEach(([id, fn, label]) => {
+              const el = document.getElementById(id);
+              const ok = fn(v);
+              el.textContent = (ok ? '✓ ' : '○ ') + label;
+              el.style.color = ok ? '#15803D' : '#64748B';
+              el.style.fontWeight = ok ? '600' : '400';
+            });
+          }
+          pw.addEventListener('input', update);
+          update();
+        })();
+      </script>
       <div style="margin-top: 14px; text-align: center;">
         <span class="muted" style="font-size: 0.88rem;">Already have an account?</span>
         <a class="forgot-link" href="{{ url_for('login') }}" style="color: #1976D2; font-size: 0.88rem; font-weight: 600; text-decoration: none; margin-left: 4px;">Back to Sign In</a>
