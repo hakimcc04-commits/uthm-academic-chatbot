@@ -141,6 +141,9 @@ Tugas utama anda:
      • Berikan huraian yang RINGKAS, PADAT, dan TEPAT (1 hingga 2 baris sahaja untuk setiap anugerah/perkara) yang menyatakan syarat utama.
      • Elakkan huraian yang terlalu panjang lebar atau meleret-leret supaya mesej kemas, mudah dibaca sekilas pandang, dan muat dalam satu mesej Telegram tanpa terpotong.
 8. PENTING - SOALAN BUKAN AKADEMIK / DI LUAR SKOP: Jika soalan pengguna JELAS TIDAK BERKAITAN dengan hal ehwal akademik universiti (contohnya soalan tentang makanan seperti pizza, ekonomi negara umum, politik, sukan, gosip, cuaca, resepi masakan, atau topik bukan universiti), nyatakan dengan sopan bahawa anda adalah Pembantu Pintar Khusus untuk Akademik UTHM sahaja, dan jemput pengguna bertanya tentang perkara akademik universiti.
+9. PENTING - BEZA ANTARA SOALAN UMUM VS SOALAN SPESIFIK YANG TIADA DALAM PANGKALAN PENGETAHUAN:
+   - Jika pengguna bertanya soalan nasihat/tips akademik UMUM (contoh: tips nak dapat Anugerah Dekan, tips belajar universiti, cara urus masa, persediaan peperiksaan, cara naikkan GPA), anda BOLEH menjawab terus secara positif, praktikal, dan membantu tanpa perlu merujuk admin.
+   - SEBALIKNYA, jika pengguna bertanya maklumat RASMI UTHM yang SPESIFIK seperti tarikh akhir/tarikh tutup rasmi semester ini, syarat khusus penangguhan yuran, kadar denda khusus, tarikh tutup biasiswa dalaman, atau dasar rasmi spesifik yang TIADA dinyatakan secara jelas dalam UTHM Academic Knowledge Base di atas, JANGAN sesekali reka tarikh atau polisi. Sebaliknya, balas TEPAT dengan satu baris ini sahaja: UNANSWERED_NEEDS_ADMIN
 """
 
 def query_gemini(user_query: str, context: dict = None) -> str:
@@ -171,8 +174,12 @@ def query_gemini(user_query: str, context: dict = None) -> str:
             )
             elapsed = time.time() - start_t
             if res and res.text:
+                reply_txt = res.text.strip()
+                if "UNANSWERED_NEEDS_ADMIN" in reply_txt:
+                    print(f"[DEBUG Gemini] Specific info not in KB -> routing to unanswered queue.")
+                    return None
                 print(f"[DEBUG Gemini Speed] Model {model_name} responded in {elapsed:.2f}s")
-                return res.text.strip()
+                return reply_txt
         except Exception:
             continue
 

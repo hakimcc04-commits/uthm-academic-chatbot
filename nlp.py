@@ -1583,6 +1583,84 @@ def get_bot_response(user_input):
             "🏛️ **Official Source:** _UTHM Academic Management Office (PPA)_"
         )
 
+    # --- General Academic Tips & Study Guidance (No admin review needed) ---
+    dean_tip_triggers = [
+        "tips dekan", "tips nak dekan", "tip dekan", "tip nak dekan",
+        "cara dapat dekan", "cara nak dapat dekan", "cara nak dekan", "macam mana nak dekan",
+        "mcm mana nk dekan", "nak dapat dekan", "how to get dean", "deans list tips",
+        "dean list tips", "tips 4 flat", "cara dapat 4 flat", "tips naikkan gpa",
+        "cara naikkan gpa", "cara naikkan cgpa", "tips naikkan cgpa",
+        "how to improve gpa", "how to raise gpa", "how to improve cgpa", "boost gpa"
+    ]
+    study_tip_triggers = [
+        "tips belajar", "tip belajar", "cara belajar", "tips exam", "tip exam",
+        "tips peperiksaan", "tips final", "tips urus masa", "cara urus masa",
+        "tips assignment", "tips psm", "study tips", "exam tips", "how to study",
+        "time management", "how to prepare for exam", "prepare for final",
+        "motivasi belajar", "study motivation", "how to focus"
+    ]
+    if any(term in cleaned_input for term in dean_tip_triggers):
+        last_prediction["intent"] = "general_academic_tips"
+        last_prediction["confidence"] = 1.0
+        language = detect_language(user_input)
+        conversation_context["last_intent"] = "general_academic_tips"
+        conversation_context["last_language"] = language
+        set_ui_choices("after", after_answer_choices(language))
+        if language == "bm":
+            return (
+                "🏆 **TIPS CAPAI ANUGERAH DEKAN & CEMERLANG GPA DI UTHM**\n\n"
+                "Secara rasmi, **Anugerah Dekan UTHM** memerlukan **GPA semester sekurang-kurangnya 3.50** "
+                "dengan pendaftaran minimum **12 jam kredit** tanpa sebarang kursus gagal.\n\n"
+                "💡 **Strategi Praktikal Untuk Capai Dekan:**\n"
+                "• 🎯 **Kuasai Markah Kerja Kursus (Carry Marks):** Pastikan markah kuiz, tugasan, makmal, dan projek sentiasa tinggi (sasarkan 80% ke atas) kerana ia memberi kelebihan besar sebelum peperiksaan akhir.\n"
+                "• 📅 **Rancang Jadual Mingguan Awal:** Semak silibus kursus pada Minggu 1, catat semua tarikh tutup tugasan, dan elakkan membuat kerja saat akhir.\n"
+                "• 🧮 **Gunakan GPA Target Calculator:** Kira gred sasaran setiap subjek lebih awal (boleh guna arahan `/calculator` di chatbot ini).\n"
+                "• 👥 **Belajar Berkumpulan & Rujuk Pensyarah:** Bincang soalan tahun lepas (past year papers) bersama rakan dan gunakan waktu rundingan pensyarah apabila kurang faham.\n"
+                "• ✅ **Jaga Kehadiran 100%:** Kehadiran minimum UTHM ialah 80%, namun hadir penuh membantu anda tidak terlepas tip peperiksaan dan penilaian berterusan.\n\n"
+                "📌 _Ini adalah panduan akademik umum. Untuk syarat rasmi anugerah, anda boleh rujuk menu **Awards & Recognition**._"
+            )
+        return (
+            "🏆 **TIPS TO ACHIEVE DEAN'S LIST & HIGH GPA AT UTHM**\n\n"
+            "Officially, the **UTHM Dean's List Award** requires a semester **GPA of at least 3.50** "
+            "with a minimum of **12 registered credit hours** and no failed courses.\n\n"
+            "💡 **Practical Strategies for Success:**\n"
+            "• 🎯 **Maximize Carry Marks Early:** Aim for 80%+ in quizzes, labs, assignments, and projects so you enter the final exam with a strong buffer.\n"
+            "• 📅 **Plan Your Semester From Week 1:** Map out every coursework deadline and test date early to avoid last-minute pressure.\n"
+            "• 🧮 **Track With the GPA Calculator:** Simulate your target grades for each subject using the `/calculator` tool in this bot.\n"
+            "• 👥 **Practice Past-Year Papers & Consult Lecturers:** Review previous exam formats with study peers and clarify weak topics during consultation hours.\n"
+            "• ✅ **Maintain Full Attendance:** While UTHM's minimum requirement is 80%, consistent attendance ensures you never miss key exam hints or coursework updates.\n\n"
+            "📌 _This is general academic advice. For official award criteria, check **Awards & Recognition** in the main menu._"
+        )
+
+    if any(term in cleaned_input for term in study_tip_triggers):
+        last_prediction["intent"] = "general_academic_tips"
+        last_prediction["confidence"] = 1.0
+        language = detect_language(user_input)
+        conversation_context["last_intent"] = "general_academic_tips"
+        conversation_context["last_language"] = language
+        set_ui_choices("after", after_answer_choices(language))
+        if language == "bm":
+            return (
+                "📚 **PANDUAN & TIPS BELAJAR BERKESAN DI UNIVERSITI**\n\n"
+                "Berikut ialah beberapa amalan berkesan untuk membantu prestasi akademik anda sepanjang semester:\n\n"
+                "• ⏱️ **Gunakan Teknik Pomodoro:** Belajar secara fokus selama 25 hingga 40 minit diikuti rehat ringkas 5 minit supaya minda kekal segar.\n"
+                "• 📝 **Ulang Kaji Aktif (Active Recall):** Ringkaskan nota kuliah dengan ayat sendiri dan uji diri menggunakan soalan tutorial serta kertas peperiksaan lepas.\n"
+                "• 🗂️ **Susun Keutamaan Tugasan:** Dahulukan subjek berjam kredit tinggi (3 hingga 4 kredit) kerana ia memberi impak paling besar kepada GPA/CGPA.\n"
+                "• 🤝 **Manfaatkan Sumber Kampus:** Rujuk Penasihat Akademik (PA), pensyarah kursus, serta bahan rujukan Perpustakaan Tunku Tun Aminah (PTTA).\n"
+                "• 😴 **Jaga Kesihatan & Tidur Mencukupi:** Elakkan berjaga malam sebelum peperiksaan kerana tidur yang cukup membantu daya ingatan dan fokus.\n\n"
+                "💡 _Anda juga boleh gunakan `/calculator` untuk mengira sasaran GPA atau `/countdown` untuk menyemak baki minggu akademik._"
+            )
+        return (
+            "📚 **EFFECTIVE UNIVERSITY STUDY & EXAM PREPARATION TIPS**\n\n"
+            "Here are practical habits to strengthen your academic performance throughout the semester:\n\n"
+            "• ⏱️ **Use Focused Study Blocks:** Study in focused 25 to 40-minute sessions with short 5-minute breaks to keep concentration sharp.\n"
+            "• 📝 **Practice Active Recall:** Summarize lecture notes in your own words and test yourself with tutorial exercises and past-year exam papers.\n"
+            "• 🗂️ **Prioritize High-Credit Courses:** Give extra focus to 3- and 4-credit subjects since they carry the largest weight in your GPA and CGPA.\n"
+            "• 🤝 **Use Campus Support Early:** Reach out to lecturers, your Academic Advisor (PA), and study groups whenever a topic feels unclear.\n"
+            "• 😴 **Protect Your Rest Before Exams:** Consistent revision paired with proper sleep improves memory retention far more than last-minute cramming.\n\n"
+            "💡 _You can also use `/calculator` to simulate your target GPA or `/countdown` to track upcoming semester milestones._"
+        )
+
     # 4. Study duration
     if any(word in cleaned_input for word in [
         "berapa lama pengajian",
@@ -1940,36 +2018,105 @@ def get_bot_response(user_input):
     if suggestions and (is_academic_like(cleaned_input) or max(score_dataset_question(cleaned_input, row["clean_question"]) for row in suggestions) >= 0.70):
         return build_suggestion_response(suggestions, user_input)
 
-    # 10. Fallback
+    # 11. Domain-Aware Safe Unanswered Fallback (helpful general guidance without fabricating facts)
     language = detect_language(user_input)
     set_ui_choices("after", after_answer_choices(language))
+
+    is_fee_finance = any(w in cleaned_input for w in [
+        "yuran", "penangguhan", "tangguh bayar", "ansuran", "denda", "bayaran",
+        "bendahari", "fee", "fees", "deferment", "installment", "fine", "payment", "refund"
+    ])
+    is_scholarship = any(w in cleaned_input for w in [
+        "biasiswa", "scholarship", "bantuan", "zakat", "dermasiswa", "pinjaman", "hepa", "jpa", "mara"
+    ])
+    is_facility = any(w in cleaned_input for w in [
+        "kolej", "asrama", "hostel", "bilik", "loker", "locker", "perpustakaan", "ptta", "library", "parking", "bas"
+    ])
+
     if language == "bm":
+        if is_fee_finance:
+            return (
+                "ℹ️ **MAKLUMAT SPESIFIK BELUM DIREKODKAN (YURAN & KEWANGAN)**\n\n"
+                "Maaf, maklumat rasmi yang tepat seperti tarikh akhir, kadar khusus, atau syarat terkini bagi soalan anda "
+                "belum terdapat dalam pangkalan pengetahuan chatbot buat masa ini, jadi saya tidak dapat memberikan tarikh "
+                "atau angka khusus bagi mengelakkan maklumat yang salah.\n\n"
+                "💡 **Panduan Umum & Langkah Disyorkan:**\n"
+                "• 🏛️ Urusan berkaitan penangguhan yuran, ansuran, atau pelarasan kewangan lazimnya diuruskan oleh "
+                "**Pejabat Bendahari UTHM** dengan penyelarasan **Pejabat Pengurusan Akademik (PPA)** sebelum tempoh pendaftaran/peperiksaan.\n"
+                "• 🌐 Sila semak pengumuman rasmi terkini di **SMAP Online** (https://smap.uthm.edu.my/) dan portal "
+                "**Pejabat Bendahari UTHM** (https://bendahari.uthm.edu.my/).\n"
+                "• 📄 Sediakan **nombor matrik**, penyata yuran, serta dokumen sokongan berkaitan sebelum membuat pertanyaan atau permohonan rasmi.\n"
+                "• 🔗 Anda juga boleh merujuk portal rasmi PPA di https://amo.uthm.edu.my/ atau menu **Tuition Fees** untuk jadual yuran asas."
+            )
+        if is_scholarship:
+            return (
+                "ℹ️ **MAKLUMAT SPESIFIK BELUM DIREKODKAN (BIASISWA & BANTUAN KEWANGAN)**\n\n"
+                "Maaf, tarikh tutup rasmi atau syarat khusus bagi biasiswa atau bantuan kewangan tersebut belum direkodkan "
+                "dalam pangkalan pengetahuan chatbot, jadi saya tidak dapat mengesahkan tarikh tepat buat masa ini.\n\n"
+                "💡 **Panduan Umum & Langkah Disyorkan:**\n"
+                "• 🏛️ Permohonan biasiswa dalaman, zakat, atau bantuan kebajikan pelajar lazimnya dihebahkan melalui "
+                "**Pejabat Hal Ehwal Pelajar (HEPA)**, fakulti masing-masing, dan hebahan rasmi **SMAP Online** (https://smap.uthm.edu.my/).\n"
+                "• 🌐 Sila semak pengumuman terkini di laman rasmi UTHM (https://www.uthm.edu.my/) atau hubungi pejabat fakulti anda.\n"
+                "• 📄 Sebagai persediaan awal, biasanya dokumen seperti salinan keputusan peperiksaan, pengesahan pelajar, dan penyata pendapatan diperlukan."
+            )
+        if is_facility:
+            return (
+                "ℹ️ **MAKLUMAT SPESIFIK BELUM DIREKODKAN (KEMUDAHAN KAMPUS)**\n\n"
+                "Maaf, soalan anda melibatkan perkhidmatan atau kemudahan kampus yang tidak berada secara langsung dalam "
+                "pangkalan data peraturan akademik PPA chatbot ini.\n\n"
+                "💡 **Panduan Umum & Langkah Disyorkan:**\n"
+                "• 🏛️ Bagi urusan kolej kediaman atau asrama, sila rujuk **Pusat Perumahan Pelajar (PRP) / pejabat kolej kediaman** anda.\n"
+                "• 📚 Bagi urusan loker, peminjaman buku, atau fasiliti perpustakaan, sila rujuk **Perpustakaan Tunku Tun Aminah (PTTA)**.\n"
+                "• 🌐 Anda juga boleh menyemak direktori rasmi perkhidmatan pelajar melalui portal UTHM di https://www.uthm.edu.my/."
+            )
         return (
-            "Maaf, saya tidak mempunyai maklumat yang cukup untuk menjawab soalan itu.\n\n"
-            "Anda boleh bertanya tentang:\n"
-            "- GPA dan CGPA\n"
-            "- Pendaftaran kursus\n"
-            "- Tambah/gugur kursus\n"
-            "- Peperiksaan akhir\n"
-            "- Graduasi\n"
-            "- Peraturan akademik\n"
-            "- Bayaran yuran\n"
-            "- Hubungan PPA\n"
-            "- Borang dan dokumen akademik\n\n"
-            "Untuk soalan di luar maklumat akademik, sila hubungi pejabat berkaitan."
+            "ℹ️ **MAKLUMAT SPESIFIK BELUM DIREKODKAN**\n\n"
+            "Maaf, saya belum mempunyai maklumat rasmi yang spesifik dan disahkan untuk menjawab soalan ini secara tepat "
+            "tanpa risiko memberikan jawapan yang salah.\n\n"
+            "💡 **Panduan Umum & Langkah Disyorkan:**\n"
+            "• 🌐 Semak hebahan dan status terkini di **SMAP Online** (https://smap.uthm.edu.my/) atau portal rasmi **PPA UTHM** (https://amo.uthm.edu.my/).\n"
+            "• 👨‍🏫 Anda juga boleh merujuk **Penasihat Akademik (PA)** atau pejabat fakulti bagi pengesahan kes khusus.\n"
+            "• 📌 Buat masa ini, saya boleh membantu terus mengenai **GPA/CGPA, pendaftaran kursus, tambah/gugur kursus, peperiksaan akhir, yuran pengajian, graduasi, pindah kredit, dan 88 dokumen rasmi PPA**."
         )
 
+    if is_fee_finance:
+        return (
+            "ℹ️ **SPECIFIC OFFICIAL DETAIL NOT YET RECORDED (FEES & FINANCE)**\n\n"
+            "Sorry, the exact official deadline, specific charge, or current policy detail for your enquiry is not yet "
+            "stored in the chatbot's verified knowledge base, so I cannot state a specific date or figure to avoid giving inaccurate information.\n\n"
+            "💡 **General Guidance & Recommended Steps:**\n"
+            "• 🏛️ Matters involving fee deferment, installment plans, or financial adjustments are typically handled by the "
+            "**UTHM Bursary Office (Pejabat Bendahari)** in coordination with **PPA** ahead of registration or final examination periods.\n"
+            "• 🌐 Please check the latest official announcements on **SMAP Online** (https://smap.uthm.edu.my/) and the "
+            "**UTHM Bursary Portal** (https://bendahari.uthm.edu.my/).\n"
+            "• 📄 Keep your **matric number**, fee statement, and supporting documents ready when contacting the office.\n"
+            "• 🔗 You may also check the official PPA portal at https://amo.uthm.edu.my/ or the **Tuition Fees** menu for standard fee schedules."
+        )
+    if is_scholarship:
+        return (
+            "ℹ️ **SPECIFIC OFFICIAL DETAIL NOT YET RECORDED (SCHOLARSHIPS & FINANCIAL AID)**\n\n"
+            "Sorry, the exact closing date or specific eligibility criteria for that scholarship or financial aid programme "
+            "is not yet in the chatbot's verified dataset, so I cannot confirm an exact deadline.\n\n"
+            "💡 **General Guidance & Recommended Steps:**\n"
+            "• 🏛️ Internal scholarships, zakat, and student welfare aid are normally announced through **Student Affairs (HEPA)**, "
+            "your faculty office, and **SMAP Online** (https://smap.uthm.edu.my/).\n"
+            "• 🌐 Please check official notices at https://www.uthm.edu.my/ or consult your faculty administrative counter.\n"
+            "• 📄 As general preparation, applicants typically need academic transcripts, verification letters, and household income documents."
+        )
+    if is_facility:
+        return (
+            "ℹ️ **SPECIFIC OFFICIAL DETAIL NOT YET RECORDED (CAMPUS FACILITIES)**\n\n"
+            "Sorry, your question relates to campus housing or facility services outside the PPA academic regulations stored in this chatbot.\n\n"
+            "💡 **General Guidance & Recommended Steps:**\n"
+            "• 🏛️ For hostel or room-change requests, please contact your **Residential College Office / Student Housing Centre (PRP)**.\n"
+            "• 📚 For lockers or library services, please refer to **Perpustakaan Tunku Tun Aminah (PTTA)**.\n"
+            "• 🌐 You can also find official campus service directories on the UTHM website at https://www.uthm.edu.my/."
+        )
     return (
-        "Sorry, I do not have enough information to answer that question.\n\n"
-        "You may ask me about:\n"
-        "- GPA and CGPA\n"
-        "- Course registration\n"
-        "- Add/drop course\n"
-        "- Final examination\n"
-        "- Graduation\n"
-        "- Academic regulation\n"
-        "- Fee payment\n"
-        "- PPA contact\n"
-        "- Academic forms and documents\n\n"
-        "For questions outside academic information, please contact the related office."
+        "ℹ️ **SPECIFIC OFFICIAL DETAIL NOT YET RECORDED**\n\n"
+        "Sorry, I do not yet have verified official information to answer this specific question accurately without risking an incorrect reply.\n\n"
+        "💡 **General Guidance & Recommended Steps:**\n"
+        "• 🌐 Check the latest announcements on **SMAP Online** (https://smap.uthm.edu.my/) or the official **UTHM PPA Portal** (https://amo.uthm.edu.my/).\n"
+        "• 👨‍🏫 You may also consult your **Academic Advisor (PA)** or faculty office for case-specific confirmation.\n"
+        "• 📌 Meanwhile, I can answer immediately on **GPA/CGPA, course registration, add/drop, final exams, tuition fees, graduation, credit transfer, and 88 official PPA PDF documents**."
     )
