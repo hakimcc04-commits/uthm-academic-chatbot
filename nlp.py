@@ -1129,7 +1129,7 @@ def search_document(user_input):
 
 
 def search_official_web_source(user_input):
-    """Return the most relevant catalogued official UTHM source when needed."""
+    """Return the most relevant catalogued official UTHM source only on a strong, specific match."""
     cleaned_input = clean_text(user_input)
     input_tokens = set(cleaned_input.split())
     award_keywords = {"anugerah", "award", "diraja", "canselor", "tokoh", "alumni", "psm", "ritec", "pingat", "dekan", "gpa", "cgpa"}
@@ -1143,44 +1143,81 @@ def search_official_web_source(user_input):
     if len(input_tokens) < 2:
         return None
 
+    generic_stopwords = {
+        "bilakah", "bila", "tarikh", "akhir", "tutup", "mohon", "permohonan",
+        "semester", "sem", "ini", "macam", "mana", "nak", "bagaimana", "apa",
+        "apakah", "di", "ke", "untuk", "yang", "dan", "atau", "dengan", "dari",
+        "pada", "dalam", "uthm", "pelajar", "student", "students", "university",
+        "universiti", "how", "what", "when", "where", "who", "why", "the",
+        "for", "of", "in", "to", "is", "are", "can", "do", "does", "i", "my",
+        "saya", "boleh", "ada", "tak", "tidak", "berapa", "sila", "tolong",
+        "info", "maklumat", "information", "about", "tentang", "pasal", "apply",
+    }
+    meaningful_tokens = input_tokens - generic_stopwords
+    if len(meaningful_tokens) < 2:
+        return None
+
     # Align common Malay phrasing with bilingual labels on official UTHM pages.
+    # Each meaningful input token can contribute AT MOST 1 concept match (no self-expansion inflation).
     query_expansions = {
-        "syarat": {"requirement", "requirements", "admission", "program", "programme"},
-        "kemasukan": {"admission", "apply", "application", "program", "programme"},
-        "jadual": {"schedule", "calendar", "timetable", "class", "lecture"},
-        "waktu": {"schedule", "timetable", "class", "lecture"},
-        "kuliah": {"lecture", "class", "schedule"},
+        "syarat": {"requirement", "requirements", "admission"},
+        "kemasukan": {"admission", "intake"},
+        "jadual": {"schedule", "calendar", "timetable"},
+        "waktu": {"schedule", "timetable"},
+        "kuliah": {"lecture", "class"},
         "graduasi": {"graduation", "convocation", "graduate"},
         "konvokesyen": {"convocation", "graduation", "graduate"},
-        "transkrip": {"transcript", "certificate", "academic"},
-        "sijil": {"certificate", "transcript", "academic"},
-        "peperiksaan": {"exam", "examination", "schedule"},
-        "yuran": {"tuition", "fee", "fees", "payment"},
+        "transkrip": {"transcript", "certificate"},
+        "sijil": {"certificate", "transcript"},
+        "peperiksaan": {"exam", "examination"},
+        "yuran": {"tuition", "fee", "fees"},
     }
-    expanded_tokens = set(input_tokens)
-    for token in input_tokens:
-        expanded_tokens.update(query_expansions.get(token, set()))
+    program_markers = {
+        "diploma", "sarjana", "bachelor", "master", "phd", "doktor",
+        "fsktm", "fkaa", "fkee", "fkmp", "fptp", "fptv", "ftk", "fast",
+        "bit", "bip", "bim", "bis", "biw", "fkaab", "ppd",
+    }
+    user_mentioned_program = bool(input_tokens & program_markers)
 
     best_row = None
     best_score = 0.0
     for _, row in web_sources_df.iterrows():
+        doc_name_raw = str(row.get("document_name", ""))
         searchable = " ".join(
             str(row.get(column, ""))
-            # Page summaries contain shared navigation text, so they are not
-            # suitable for ranking a precise request such as a transcript.
-            for column in ("document_name", "keywords", "source_url")
+            for column in ("document_name", "keywords")
         )
         source_tokens = set(clean_text(searchable).split())
-        overlap = input_tokens & source_tokens
-        expanded_overlap = expanded_tokens & source_tokens
-        score = (len(overlap) * 1.25) + (len(expanded_overlap) * 0.45)
+
+        # Do not match specific faculty/diploma tuition PDFs unless the user named a programme/faculty.
+        if (
+            not user_mentioned_program
+            and ("yuran" in source_tokens or "fee" in source_tokens or "fees" in source_tokens or "tuition" in source_tokens)
+            and any(tag in doc_name_raw.lower() for tag in ("diploma", "kejuruteraan", "sarjana", "fakulti", "program"))
+        ):
+            continue
+
+        direct_hits = 0
+        concept_hits = 0
+        for tok in meaningful_tokens:
+            if tok in source_tokens:
+                direct_hits += 1
+                concept_hits += 1
+            elif query_expansions.get(tok, set()) & source_tokens:
+                concept_hits += 1
+
+        coverage = concept_hits / float(len(meaningful_tokens))
+        if concept_hits < 2 or coverage < 0.60:
+            continue
+
+        score = (direct_hits * 1.25) + ((concept_hits - direct_hits) * 0.85) + (coverage * 1.5)
         if str(row.get("content_type", "")) == "web_page":
             score += 0.1
         if score > best_score:
             best_row = row
             best_score = score
 
-    if best_row is None or best_score < 1.8:
+    if best_row is None or best_score < 2.8:
         return None
 
     language = detect_language(user_input)
@@ -1717,33 +1754,7 @@ def get_bot_response(user_input):
         last_prediction["confidence"] = match_score
         return build_response_from_row(matched_row, user_input)
 
-    # --- STAGE 2: Gemini Generative AI RAG Engine ---
-    gemini_answer = query_gemini(user_input, conversation_context)
-    if gemini_answer:
-        last_prediction["intent"] = "gemini_llm_rag"
-        last_prediction["confidence"] = 0.99
-        conversation_context["last_intent"] = "gemini_llm_rag"
-        language = detect_language(user_input)
-        conversation_context["last_language"] = language
-        set_ui_choices("after", after_answer_choices(language))
-        return gemini_answer
-
-    # --- STAGE 2: Vector RAG Semantic Engine Search ---
-    try:
-        semantic_results = semantic_engine.search(cleaned_input, top_k=1, min_similarity=0.28)
-        if semantic_results:
-            best_semantic = semantic_results[0]
-            matched_intent = best_semantic.get("intent")
-            if matched_intent:
-                intent_rows = df[df["intent"] == matched_intent]
-                if not intent_rows.empty:
-                    last_prediction["intent"] = matched_intent
-                    last_prediction["confidence"] = best_semantic.get("similarity_score", 0.70)
-                    return build_response_from_row(intent_rows.iloc[0], user_input)
-    except Exception:
-        pass
-
-    # 6. Shortcut rules
+    # --- STAGE 1.5: Deterministic Shortcut Rules (before fuzzy vector search) ---
     if cleaned_input in ["daftar kursus", "daftar subjek", "pendaftaran kursus", "register course", "course registration"]:
         last_prediction["intent"] = "course_registration"
         last_prediction["confidence"] = 1.0
@@ -1790,6 +1801,32 @@ def get_bot_response(user_input):
         last_prediction["intent"] = "contact_ppa"
         last_prediction["confidence"] = 1.0
         return build_response("contact_ppa", user_input)
+
+    # --- STAGE 2: Gemini Generative AI RAG Engine ---
+    gemini_answer = query_gemini(user_input, conversation_context)
+    if gemini_answer:
+        last_prediction["intent"] = "gemini_llm_rag"
+        last_prediction["confidence"] = 0.99
+        conversation_context["last_intent"] = "gemini_llm_rag"
+        language = detect_language(user_input)
+        conversation_context["last_language"] = language
+        set_ui_choices("after", after_answer_choices(language))
+        return gemini_answer
+
+    # --- STAGE 2B: Vector RAG Semantic Engine Search (strict similarity to prevent wrong guesses) ---
+    try:
+        semantic_results = semantic_engine.search(cleaned_input, top_k=1, min_similarity=0.48)
+        if semantic_results:
+            best_semantic = semantic_results[0]
+            matched_intent = best_semantic.get("intent")
+            if matched_intent:
+                intent_rows = df[df["intent"] == matched_intent]
+                if not intent_rows.empty:
+                    last_prediction["intent"] = matched_intent
+                    last_prediction["confidence"] = best_semantic.get("similarity_score", 0.70)
+                    return build_response_from_row(intent_rows.iloc[0], user_input)
+    except Exception:
+        pass
 
     ppa_title_shortcuts = {
         "ppa_class_schedule": [
