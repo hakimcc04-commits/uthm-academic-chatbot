@@ -122,24 +122,24 @@ def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
 def insert_default_admin():
+    """Create the default 'admin' account ONLY if it does not already exist.
+    Never overwrite an existing admin's password, MFA settings, or brute-force lockout state.
+    """
     try:
         conn = connect_db()
         cursor = conn.cursor()
 
-        hashed_password = hash_password("admin123")
-        is_sqlite = type(conn).__name__ == "SQLiteWrapperConnection" or hasattr(conn, "_conn")
+        cursor.execute("SELECT admin_id FROM Admin WHERE username = %s", ("admin",))
+        if cursor.fetchone():
+            cursor.close()
+            conn.close()
+            return
 
-        if is_sqlite:
-            cursor.execute("""
-            INSERT OR REPLACE INTO Admin (admin_id, username, password, email, mfa_enabled, failed_attempts, locked_until)
-            VALUES (1, 'admin', %s, 'admin@uthm.edu.my', 0, 0, NULL)
-            """, (hashed_password,))
-        else:
-            cursor.execute("""
-            INSERT INTO Admin (username, password, email, mfa_enabled, failed_attempts, locked_until)
-            VALUES (%s, %s, %s, 0, 0, NULL)
-            ON DUPLICATE KEY UPDATE password = VALUES(password), mfa_enabled = 0, failed_attempts = 0, locked_until = NULL
-            """, ("admin", hashed_password, "admin@uthm.edu.my"))
+        hashed_password = hash_password("admin123")
+        cursor.execute("""
+        INSERT INTO Admin (username, password, email, mfa_enabled, failed_attempts, locked_until)
+        VALUES (%s, %s, %s, 0, 0, NULL)
+        """, ("admin", hashed_password, "admin@uthm.edu.my"))
 
         conn.commit()
         cursor.close()

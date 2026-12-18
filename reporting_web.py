@@ -98,8 +98,13 @@ def debug_test():
 
 import json
 
+_SCHEMA_READY_ENGINES = set()
+
+
 def ensure_admin_security_schema(connection, engine):
-    """Add security and MFA columns safely to an existing Admin table."""
+    """Add security and MFA columns safely to an existing Admin table (runs once per engine)."""
+    if engine in _SCHEMA_READY_ENGINES:
+        return
     try:
         from database import create_tables, insert_default_admin
         create_tables()
@@ -157,6 +162,7 @@ def ensure_admin_security_schema(connection, engine):
                 except Exception:
                     pass
         cursor.close()
+        _SCHEMA_READY_ENGINES.add(engine)
     except Exception as err:
         print(f"[WARN] Security schema setup error: {err}")
 
@@ -171,25 +177,33 @@ def check_lockout(admin):
         if datetime.now() < lock_time:
             remaining = int((lock_time - datetime.now()).total_seconds() / 60) + 1
             return f"Account is temporarily locked due to 5 consecutive failed attempts. Try again in {remaining} minute(s)."
+        # Lockout period has expired; clear stale counter so user gets fresh attempts
+        admin_id = get_dict_val(admin, "admin_id")
+        if admin_id is not None:
+            reset_failed_attempts(admin_id)
     except (ValueError, TypeError):
         pass
     return None
 
 
 def record_failed_attempt(admin_id):
-    """Increment failed login/MFA attempts and lock for 15 minutes after 5 failures."""
+    """Increment failed login/MFA attempts and lock for 15 minutes after 5 failures.
+    Returns (attempts, lockout_message_or_None).
+    """
     try:
         connection, engine = database_connection()
         cursor = connection.cursor()
         marker = placeholder()
         admin = one(f"SELECT failed_attempts FROM Admin WHERE admin_id = {marker}", (admin_id,))
-        attempts = (get_dict_val(admin, "failed_attempts") or 0) + 1 if admin else 1
+        attempts = int(get_dict_val(admin, "failed_attempts") or 0) + 1 if admin else 1
+        lock_msg = None
         if attempts >= 5:
             lock_until = (datetime.now() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
             cursor.execute(
                 f"UPDATE Admin SET failed_attempts = {marker}, locked_until = {marker} WHERE admin_id = {marker}",
                 (attempts, lock_until, admin_id)
             )
+            lock_msg = "Account is temporarily locked due to 5 consecutive failed attempts. Try again in 15 minute(s)."
         else:
             cursor.execute(
                 f"UPDATE Admin SET failed_attempts = {marker} WHERE admin_id = {marker}",
@@ -197,8 +211,10 @@ def record_failed_attempt(admin_id):
             )
         connection.commit()
         cursor.close()
+        return attempts, lock_msg
     except Exception as err:
         print(f"[WARN] Error recording failed attempt: {err}")
+        return 1, None
 
 
 def reset_failed_attempts(admin_id):
@@ -981,8 +997,15 @@ def login():
                     sign_in_admin(admin)
                     return redirect("/dashboard")
                 else:
-                    record_failed_attempt(admin_id)
-                    flash("Username or password is incorrect.", "error")
+                    attempts, lock_msg = record_failed_attempt(admin_id)
+                    if lock_msg:
+                        flash(lock_msg, "error")
+                    else:
+                        remaining = max(0, 5 - attempts)
+                        flash(
+                            f"Username or password is incorrect. ({attempts}/5 failed attempts, {remaining} attempt(s) remaining before lockout.)",
+                            "error",
+                        )
             else:
                 flash("Username or password is incorrect.", "error")
         return render_template("login.html")
